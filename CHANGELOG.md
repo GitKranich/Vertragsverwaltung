@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.1] - 2026-11-29
+
+Taken over from the original (weskona/tariffy 1.33.1). **Existing contracts keep working without any change**; the sensor values are the same, apart from the recommended instalment when you entered your own consumption for the last term.
+
+### Changed
+
+- **Recommended instalment after a contract switch:** if you entered your own consumption for the previous term in the History tab, "Instalment (recommended)" now uses that value and the real length of that term. Before, only the consumption frozen at the switch counted; if the meter statistics did not reach back to the contract start, that could be the whole meter reading and the recommendation was far too high.
+- **"Adjust the instalment" a few weeks before the contract end:** under **2 months** (or, with a first instalment date, under 2 outstanding payments) the whole expected balance would fall on one month. The panel now says **"Only 33 days left: the balance due of about 367 € comes with the final bill. For the next term about 74 € per month fits."** The column "Recommended", the red note on the card and the notification of the instalment warning follow the same idea. The **sensor value** "Instalment adjustment (recommended)" does not change (automations keep working); it gets the attributes `kurz_vor_ende` and `abschlag_naechste_laufzeit`.
+- **Water contract with an outdoor meter:** "Water price incl. wastewater" shows the **full price** (fresh water plus wastewater); the weighted price the costs are worked out with is a row of its own, **"Mixed price (with garden water)"**.
+- **Outdoor meter: the price field is prefilled** with the fresh-water price of the contract and says "without wastewater". Left as it is, the meter keeps following the price of the contract. Existing meters are not changed.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.43.0] - 2026-11-29
 
 This release brings together the betas `1.43.0-beta.1` to `1.43.0-beta.4` (the change of `beta.2` was withdrawn in `beta.3` and is not part of it). **Existing contracts keep working without any change**; with only one property nothing looks different apart from its name in the head of the panel.

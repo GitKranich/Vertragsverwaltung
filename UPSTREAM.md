@@ -9,15 +9,15 @@ damit der nächste Vergleich dort weitermacht.
 
 | | Version | Commit | Datum |
 |---|---|---|---|
-| Zuletzt verglichen (stabil) | 1.33.0 | `ba4a28c` (main bis `aa8ad9b`) | 2026-11-25 |
-| Zuletzt verglichen (beta) | 1.33.0 | `ba4a28c` (beta bis `38d2c09`) | 2026-11-25 |
+| Zuletzt verglichen (stabil) | 1.33.1 | `918bffd` (main bis `4237976`) | 2026-11-29 |
+| Zuletzt verglichen (beta) | 1.33.1 | `918bffd` (beta bis `4237976`) | 2026-11-29 |
 
-Nächster Vergleich: alles im Original nach `aa8ad9b` (main) bzw. `38d2c09` (beta).
+Nächster Vergleich: alles im Original nach `4237976` (main und beta).
 
 ```bash
 git remote add upstream https://github.com/weskona/tariffy.git   # einmalig
 git fetch upstream --tags
-git log --oneline --no-merges aa8ad9b..upstream/main -- custom_components
+git log --oneline --no-merges 4237976..upstream/main -- custom_components
 ```
 
 ## Übernommen
@@ -30,6 +30,10 @@ git log --oneline --no-merges aa8ad9b..upstream/main -- custom_components
 | 1.32.0 (#93) | Eigenes Icon pro Vertrag | 1.40.0-beta.1 / 1.41.0 |
 | 1.32.0 | Panel aufgeteilt in Code, Texte, Icons, Styles; Laden mit `?v=`, kein top-level await | 1.42.0-beta.1 |
 | 1.33.0 (#122) | Sparte Hauskosten mit Art aus Liste oder frei getippt; hier zusätzlich mit Preisänderungen | 1.42.0-beta.3 |
+| 1.33.1 (#126) + `4237976` | Empfohlener Abschlag: eigener Verbrauch der letzten Laufzeit aus der Historie gilt (mit ihrer echten Dauer) | 1.44.0-beta.1 |
+| 1.33.1 | Abschlagsempfehlung kurz vor Vertragsende (< 2 Monate): Schlussrechnung + Abschlag der nächsten Laufzeit; Sensor-Attribute `kurz_vor_ende`, `abschlag_naechste_laufzeit`; hier auch mit erster Abschlagszahlung (ausstehende Zahlungen) | 1.44.0-beta.1 |
+| 1.33.1 | Wasser mit Außenzähler: voller Wasserpreis und eigene Zeile „Mischpreis“ | 1.44.0-beta.1 |
+| 1.33.1 | Außenzähler: Preisfeld mit Frischwasserpreis vorbelegt, „ohne Abwasser“ | 1.44.0-beta.1 |
 
 ## Offen (noch nicht übernommen)
 

@@ -7,6 +7,18 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.1] - 2026-11-29
+
+Übernommen aus dem Original (weskona/tariffy 1.33.1). **Bestehende Verträge laufen ohne jede Änderung weiter**; die Sensorwerte bleiben gleich, außer dem empfohlenen Abschlag, wenn du für die letzte Laufzeit einen eigenen Verbrauch eingetragen hast.
+
+### Geändert
+
+- **Empfohlener Abschlag nach einem Vertragswechsel:** Hast du für die vorherige Laufzeit im Tab Historie einen eigenen Verbrauch eingetragen, nutzt „Abschlag (empfohlen)“ jetzt diesen Wert und die echte Dauer dieser Laufzeit. Bisher zählte nur der beim Wechsel eingefrorene Verbrauch; reichte die Zählerstatistik nicht bis zum Vertragsbeginn zurück, konnte das der ganze Zählerstand sein, und die Empfehlung war viel zu hoch.
+- **„Abschlag anpassen“ wenige Wochen vor dem Vertragsende:** Unter **2 Monaten** (bzw. mit erster Abschlagszahlung unter 2 ausstehenden Zahlungen) fiele die ganze erwartete Nachzahlung auf einen Monat. Das Panel sagt jetzt **„Nur noch 33 Tage: Die Nachzahlung von etwa 367 € kommt mit der Schlussrechnung. Für die nächste Laufzeit passen etwa 74 € pro Monat.“** Die Spalte „Empfohlen“, der rote Hinweis auf der Karte und die Benachrichtigung der Abschlags-Warnung folgen derselben Idee. Der **Sensorwert** „Abschlag-Anpassung (empfohlen)“ ändert sich nicht (Automationen laufen weiter); er bekommt die Attribute `kurz_vor_ende` und `abschlag_naechste_laufzeit`.
+- **Wasservertrag mit Außenzähler:** „Wasserpreis inkl. Abwasser“ zeigt den **vollen Preis** (Frischwasser plus Abwasser); der gewichtete Preis, mit dem die Kosten gerechnet werden, steht in einer eigenen Zeile **„Mischpreis (mit Gartenwasser)“**.
+- **Außenzähler: Das Preisfeld ist vorbelegt** mit dem Frischwasserpreis des Vertrags und sagt „ohne Abwasser“. Unverändert gelassen folgt der Zähler weiter dem Preis des Vertrags. Bestehende Zähler werden nicht geändert.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.43.0] - 2026-11-29
 
 Dieses Release fasst die Betas `1.43.0-beta.1` bis `1.43.0-beta.4` zusammen (die Änderung aus `beta.2` wurde in `beta.3` zurückgenommen und ist nicht enthalten). **Bestehende Verträge laufen ohne jede Änderung weiter**; mit nur einem Objekt sieht nichts anders aus, bis auf dessen Namen im Kopf des Panels.

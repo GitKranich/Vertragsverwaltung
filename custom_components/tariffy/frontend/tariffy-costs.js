@@ -4,7 +4,7 @@
 
 export default ({ h, svg, isNum, METERED, GRID, CHART_COLORS }) => class {
   _recommendedCell(c) {
-    const raw = c.empfohlener_abschlag ?? c.abschlag_anpassung_empfohlen;
+    const raw = c.empfohlener_abschlag ?? (this._late(c) ? c.abschlag_naechste_laufzeit : c.abschlag_anpassung_empfohlen);
     return h("td", {
       "data-label": this._t("colRecommended"), class: isNum(raw) ? "rec" : "rec empty",
     }, this._instalment(raw, c.currency),

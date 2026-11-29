@@ -166,3 +166,40 @@ def abschlag_zahlungen(
         else:
             offen += 1
     return round(bisher, 2), round(gesamt, 2), offen
+
+
+# Unter so vielen Restmonaten (bzw. ausstehenden Zahlungen) ist "Abschlag ab jetzt anpassen" kein sinnvoller
+# Monatsbetrag mehr: die ganze erwartete Nachzahlung (oder das Guthaben) faellt auf einen einzigen Monat. Dann gilt
+# der Vorschlag fuer die naechste Laufzeit (uebernommen aus weskona/tariffy 1.33.1).
+ABSCHLAG_SPAET_MONATE = 2.0
+
+
+def abschlag_naechste_laufzeit(geschaetzt_gesamt: float | None, laufzeit_monate: float | None) -> float | None:
+    """Der Abschlag, der zu einer ganzen Laufzeit mit den erwarteten Kosten passt (ohne Bonus der laufenden)."""
+    if geschaetzt_gesamt is None or not laufzeit_monate or laufzeit_monate <= 0:
+        return None
+    return round(max(0.0, geschaetzt_gesamt / laufzeit_monate), 2)
+
+
+def verbrauch_letzte_laufzeit_aus_historie(historie: Any) -> tuple[float, float | None] | None:
+    """Eigener (von Hand in der Historie eingetragener) Verbrauch der letzten Laufzeit samt ihrer Dauer in Monaten,
+    oder None, wenn die letzte Laufzeit keinen solchen Wert hat. Er ist verlaesslicher als der beim Wechsel aus der
+    Statistik eingefrorene Wert, der den ganzen Zaehlerstand enthalten kann, wenn die Statistik nicht bis zum
+    Vertragsbeginn zurueckreicht (uebernommen aus weskona/tariffy, Issue 126 dort)."""
+    if not isinstance(historie, list):
+        return None
+    laufzeiten = [t for t in historie if isinstance(t, dict)]
+    if not laufzeiten:
+        return None
+    letzte = max(laufzeiten, key=lambda t: str(t.get("beginn") or ""))
+    if "verbrauch" not in (letzte.get("eigene") or []):
+        return None
+    verbrauch = f(letzte.get("verbrauch"))
+    if verbrauch is None or verbrauch <= 0:
+        return None
+    beginn = parse_date(letzte.get("beginn"))
+    ende = parse_date(letzte.get("ende"))
+    monate = None
+    if beginn is not None and ende is not None and ende >= beginn:
+        monate = round(((ende - beginn).days + 1) / 30.44, 2)
+    return verbrauch, monate

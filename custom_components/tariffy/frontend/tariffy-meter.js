@@ -413,8 +413,10 @@ export default ({ h, icon, isNum, I18N }) => class {
       name, kind, label, required: false, min: null, domains: [], custom: false, options: [], initial: "", ...extra,
     });
     const item = index === null ? {} : (c.aussenzaehler || [])[index] || {};
+    // the price field starts with the fresh-water price of the contract (the price this water costs without an own price)
+    const fresh = isNum(c.arbeitspreis) ? c.arbeitspreis : null;
     this._dlg = {
-      mode: "aussen", stage: "form", id: c.entry_id, name: c.title, index, flowId: null, localize: () => "", asking: null,
+      mode: "aussen", stage: "form", id: c.entry_id, name: c.title, index, fresh, flowId: null, localize: () => "", asking: null,
       fields: [
         spec("name", "text", this._t("aussenName"), { required: true }),
         spec("sensor", "entity", this._t("aussenSensor"), { required: true, domains: ["sensor"] }),
@@ -423,7 +425,8 @@ export default ({ h, icon, isNum, I18N }) => class {
       ],
       values: {
         name: item.name || "", sensor: item.sensor || "",
-        start_wert: isNum(item.start_wert) ? String(item.start_wert) : "", preis: isNum(item.preis) ? String(item.preis) : "",
+        start_wert: isNum(item.start_wert) ? String(item.start_wert) : "",
+        preis: isNum(item.preis) ? String(item.preis) : fresh !== null ? String(fresh) : "",
       },
       fieldErrors: {}, message: null,
     };
@@ -436,6 +439,8 @@ export default ({ h, icon, isNum, I18N }) => class {
     dlg.fieldErrors = errors;
     dlg.message = null;
     if (Object.keys(errors).length) { this._renderAussenDialog(); return; }
+    // left as the prefilled fresh-water price: no own price, so the meter keeps following the price of the contract
+    if (isNum(dlg.fresh) && isNum(values.preis) && Math.abs(values.preis - dlg.fresh) < 1e-9) delete values.preis;
     await this._callAussen(dlg, { type: "tariffy/aussen_save", entry_id: dlg.id, values, ...(dlg.index === null ? {} : { index: dlg.index }) });
   }
 

@@ -318,7 +318,18 @@ class TariffyPanel extends HTMLElement {
     if (rec < 0) return this._t("adviceNone");
     const v = this._money(rec, c.currency, { digits: 2 });
     if (!isNum(c.abschlag) || Math.abs(rec - c.abschlag) < 0.5) return this._t("adviceOk");
+    if (this._late(c)) { // a few weeks before the end the whole difference would fall on one month: say what is expected instead
+      return this._t(c.prognose_real < 0 ? "adviceLateDue" : "adviceLateCredit", {
+        n: c.restlaufzeit, b: this._money(Math.abs(c.prognose_real), c.currency), s: this._money(c.abschlag_naechste_laufzeit, c.currency, { digits: 2 }),
+      });
+    }
     return this._t(rec > c.abschlag ? "adviceRaise" : "adviceLower", { v });
+  }
+
+  /* under two months (or payments) to the end of the contract (the backend decides): no instalment for the rest of the term
+   * any more, but the amount that fits a whole term (taken over from weskona/tariffy 1.33.1) */
+  _late(c) {
+    return c.abschlag_kurz_vor_ende === true && isNum(c.abschlag_naechste_laufzeit) && isNum(c.prognose_real) && isNum(c.restlaufzeit);
   }
 
   _covered(value) {

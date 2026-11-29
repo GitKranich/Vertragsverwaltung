@@ -161,3 +161,12 @@ def test_the_meters_survive_a_backup():
 
     contract = {"title": "Wasser", "data": {**WATER, "_aussenzaehler": [{**GARTEN, "start_wert": 3.0, "preis": 1.2}]}}
     assert backup.sanitize_contract(contract)["data"]["_aussenzaehler"] == [{**GARTEN, "start_wert": 3.0, "preis": 1.2}]
+
+
+async def test_the_full_price_stays_next_to_the_mixed_price(contract, hass):
+    """Panel: "Wasserpreis inkl. Abwasser" is the full price, the weighted one of the main meter is the mixed price."""
+    _, plain = await _setup(contract, hass)
+    assert plain["wasserpreis_voll"] is None  # without an outdoor meter there is only one price
+    _, d = await _setup(contract, hass, zaehler=[GARTEN])
+    assert d["wasserpreis_voll"] == pytest.approx(5.0)  # fresh water 2.0 + wastewater 3.0
+    assert d["arbeitspreis_gesamt_wasser"] == pytest.approx((110 * 5.0 + 40 * 2.0) / 150)  # the mixed price the costs use

@@ -145,6 +145,9 @@ from .abschlaege import (
     abschlag_nach_zahlungen as _abschlag_nach_zahlungen,
     abschlag_segmente as _abschlag_segmente,
     abschlag_zahlungen as _abschlag_zahlungen,
+    ABSCHLAG_SPAET_MONATE,
+    abschlag_naechste_laufzeit as _abschlag_naechste_laufzeit,
+    verbrauch_letzte_laufzeit_aus_historie as _verbrauch_letzte_laufzeit_aus_historie,
 )
 
 if TYPE_CHECKING:
@@ -877,6 +880,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         prognose_real: float | None,
         abschlag_empfehlung: float | None,
         data: dict[str, Any],
+        *,
+        kurz_vor_ende: bool = False,
+        naechste_laufzeit: float | None = None,
     ) -> None:
         if not aktiv:
             # Bestaetigt-/Gesendet-Flags zuruecksetzen, damit eine kuenftige
@@ -898,12 +904,25 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if data.get(CONF_ABSCHLAG_WARNUNG_BESTAETIGT):
             return
         title = f"Abschlag zu niedrig: {self._titel()}"
-        empfehlung_zeile = (
-            f"Empfehlung: Abschlag für die restliche Laufzeit auf ca. "
-            f"**{abschlag_empfehlung:.2f} €/Monat** anpassen.\n\n"
-            if abschlag_empfehlung is not None
-            else ""
-        )
+        if kurz_vor_ende:
+            # wenige Wochen vor dem Ende ist ein Monatsbetrag fuer den Rest unsinnig hoch: die Nachzahlung kommt mit
+            # der Schlussrechnung, geplant wird der Abschlag der naechsten Laufzeit
+            empfehlung_zeile = (
+                "Das Vertragsende ist nah, die Nachzahlung kommt mit der Schlussrechnung."
+                + (
+                    f" Für die nächste Laufzeit passt ein Abschlag von ca. **{naechste_laufzeit:.2f} €/Monat**."
+                    if naechste_laufzeit
+                    else ""
+                )
+                + "\n\n"
+            )
+        else:
+            empfehlung_zeile = (
+                f"Empfehlung: Abschlag für die restliche Laufzeit auf ca. "
+                f"**{abschlag_empfehlung:.2f} €/Monat** anpassen.\n\n"
+                if abschlag_empfehlung is not None
+                else ""
+            )
         message = (
             f"Beim aktuellen Verbrauch ist am Vertragsende eine Nachzahlung "
             f"von ca. **{abs(prognose_real):.2f} €** zu erwarten.\n\n"
@@ -1736,13 +1755,16 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
 
         aussen: dict[str, Any] = {}
+        wasserpreis_voll: float | None = None  # nur mit Aussenzaehler: der volle Preis, ohne den Gartenanteil gewichtet
         if sparte == WASSER_SPARTE and data.get(CONF_AUSSENZAEHLER):
             aussen = await self._aussenzaehler(
                 list(data[CONF_AUSSENZAEHLER]), beginn, verbrauch_bisher, verbrauch_sensor,
                 arbeitspreis, arbeitspreis_gesamt_wasser,
             )
             if aussen["preis"] is not None:
-                # wie beim Zweizaehlertarif: ab hier rechnet alles mit dem gewichteten Preis weiter
+                # der volle Preis (Frischwasser + Abwasser) bleibt fuer die Anzeige erhalten; wie beim
+                # Zweizaehlertarif rechnet ab hier alles mit dem gewichteten Preis weiter
+                wasserpreis_voll = arbeitspreis_gesamt_wasser
                 arbeitspreis_gesamt_wasser = aussen["preis"]
 
         if verbrauch_bisher is not None and verbrauch_bisher > 0:
@@ -1977,6 +1999,20 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     abschlag_anpassung_empfohlen - neukundenbonus / rest_monate_bonus, 2
                 )
 
+        # ---- Kurz vor dem Vertragsende: kein Monatsbetrag fuer den Rest, sondern der Abschlag der naechsten Laufzeit ----
+        # Unter ABSCHLAG_SPAET_MONATE Restmonaten (bzw. ausstehenden Zahlungen) fiele die ganze Nachzahlung auf einen
+        # Monat. Der Sensorwert bleibt unveraendert (Automationen), Panel und Warnung sagen dann, was zu erwarten ist.
+        abschlag_kurz_vor_ende = False
+        abschlag_naechste_laufzeit: float | None = None
+        if abschlag_anpassung_empfohlen is not None and beginn is not None and laufzeit_monate:
+            rest_spaet = (
+                rest_zahlungen_bonus
+                if rest_zahlungen_bonus is not None
+                else laufzeit_monate - max(0, (heute - beginn).days) / _MONAT_TAGE
+            )
+            abschlag_kurz_vor_ende = rest_spaet < ABSCHLAG_SPAET_MONATE
+            abschlag_naechste_laufzeit = _abschlag_naechste_laufzeit(geschaetzt_gesamt, laufzeit_monate)
+
         # Tag/Nacht-Tarif (Economy 7 / TOU)
         arbeitspreis_nacht = _f(data.get(CONF_ARBEITSPREIS_NACHT))
         verbrauch_tag = _f(data.get(CONF_JAHRESVERBRAUCH_TAG))
@@ -2015,6 +2051,13 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Verbrauch letzte Laufzeit (eingefroren beim Tarifwechsel)
         verbrauch_letzte_laufzeit = _f(data.get(CONF_VERBRAUCH_LETZTE_LAUFZEIT))
         verbrauch_letzte_laufzeit_monate = _f(data.get(CONF_VERBRAUCH_LETZTE_LAUFZEIT_MONATE))
+        # Hat der Nutzer fuer die letzte Laufzeit in der Historie einen eigenen Verbrauch eingetragen, gilt dieser
+        # Wert samt der echten Dauer dieser Laufzeit (verlaesslicher als der beim Wechsel eingefrorene)
+        _eigen = _verbrauch_letzte_laufzeit_aus_historie(data.get(CONF_HISTORIE))
+        if _eigen is not None:
+            verbrauch_letzte_laufzeit, _eigen_monate = _eigen
+            if _eigen_monate:
+                verbrauch_letzte_laufzeit_monate = _eigen_monate
 
         # Empfohlener Abschlag auf Basis der letzten Vertragslaufzeit
         empfohlener_abschlag: float | None = None
@@ -2072,7 +2115,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             and not archiviert
         )
         await self._handle_abschlag_warnung(
-            warnung_aktiv, prognose_real, abschlag_anpassung_empfohlen, data
+            warnung_aktiv, prognose_real, abschlag_anpassung_empfohlen, data,
+            kurz_vor_ende=abschlag_kurz_vor_ende, naechste_laufzeit=abschlag_naechste_laufzeit,
         )
         # warnung_aktiv bleibt bewusst unabhaengig von "bestaetigt" (siehe
         # _handle_abschlag_warnung), damit sich eine erneut verschlechterte
@@ -2089,6 +2133,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_ARBEITSPREIS_ABWASSER: arbeitspreis_abwasser,
             CONF_ABWASSER_TYP: abwasser_typ,
             "arbeitspreis_gesamt_wasser": arbeitspreis_gesamt_wasser,
+            # mit Aussenzaehler ist arbeitspreis_gesamt_wasser der gewichtete Preis des Hauptzaehlers (Garten- und
+            # Abwasserwasser zusammen); der volle Preis aus Frischwasser und Abwasser steht hier
+            "wasserpreis_voll": round(wasserpreis_voll, 6) if wasserpreis_voll is not None else None,
             "abwasser_pauschal_monat": abwasser_pauschal_monat,
             "niederschlag_flaeche": _f(data.get(CONF_NIEDERSCHLAG_FLAECHE)),
             "niederschlag_gebuehr": _f(data.get(CONF_NIEDERSCHLAG_GEBUEHR)),
@@ -2181,6 +2228,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "verbrauch_hochgerechnet": verbrauch_hochgerechnet,
             "prognose_real": prognose_real,
             "abschlag_anpassung_empfohlen": abschlag_anpassung_empfohlen,
+            "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
+            "abschlag_naechste_laufzeit": abschlag_naechste_laufzeit,
             "kosten_bisher": kosten_bisher,
             "guthaben_bisher": (
                 round(guthaben_bisher + einmal_laufend, 2) if guthaben_bisher is not None else None

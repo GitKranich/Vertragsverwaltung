@@ -382,7 +382,9 @@ export default ({ h, svg, icon, isNum, METERED, GRID }) => class {
     const notes = [];
     if (c.abschlag_warnung_zu_bestaetigen) {
       const value = this._money(Math.abs(c.prognose_real), c.currency);
-      notes.push(h("div", { class: "callout red", text: isNum(c.abschlag_anpassung_empfohlen) && c.abschlag_anpassung_empfohlen > 0
+      notes.push(h("div", { class: "callout red", text: this._late(c)
+        ? this._t("noteWarningLate", { v: value, a: this._money(c.abschlag_naechste_laufzeit, c.currency) })
+        : isNum(c.abschlag_anpassung_empfohlen) && c.abschlag_anpassung_empfohlen > 0
         ? this._t("noteWarning", { v: value, a: this._money(c.abschlag_anpassung_empfohlen, c.currency) })
         : this._t("noteWarningShort", { v: value }) }));
     }

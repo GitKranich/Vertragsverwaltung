@@ -184,3 +184,34 @@ def test_the_panel_follows_the_theme_of_home_assistant():
 def test_an_own_icon_is_only_drawn_when_it_looks_like_one():
     assert "/^[a-z0-9_-]+:[a-z0-9_-]+$/i" in CODE  # mdi:car, nothing that could be markup
     assert 'customElements.get("ha-icon")' in CODE  # without Home Assistant's icon element: the category icon
+
+
+def test_a_few_weeks_before_the_end_the_panel_names_the_balance_and_the_term_amount():
+    """No "raise the instalment to 381 € a month" three weeks before the end (taken over from weskona/tariffy 1.33.1)."""
+    for key in ("adviceLateDue", "adviceLateCredit", "noteWarningLate"):
+        assert TEXTS.count(f" {key}:") == 2, f"{key} must exist in English and German"
+    assert "abschlag_kurz_vor_ende === true" in SOURCE  # the backend decides (under two months), the panel does not guess
+    # the advice line, the red note on the card and the "recommended" column all use it
+    assert CODE.count("this._late(c)") >= 3
+
+
+def test_the_water_price_rows_name_the_full_and_the_mixed_price():
+    assert TEXTS.count(" unitPriceMixed:") == 2
+    assert "c.wasserpreis_voll" in CODE and 'this._t("unitPriceMixed")' in CODE
+
+
+def test_the_own_price_of_an_outdoor_meter_says_without_wastewater():
+    assert "Own price per unit, without wastewater (optional)" in TEXTS
+    assert "Eigener Preis je Einheit, ohne Abwasser (optional)" in TEXTS
+    assert "filled with the fresh-water price of the contract" in TEXTS and "mit dem Frischwasserpreis des Vertrags vorbelegt" in TEXTS
+
+
+def test_the_price_of_an_outdoor_meter_starts_with_the_fresh_water_price_and_can_be_changed():
+    """Prefilled (new meter, or an old one without an own price); left unchanged it is sent as "no own price"."""
+    block = CODE[CODE.index("  _openAussen(c, index) {"):]
+    block = block[: block.index("\n  }\n")]
+    assert "const fresh = isNum(c.arbeitspreis) ? c.arbeitspreis : null;" in block
+    assert "fresh !== null ? String(fresh)" in block
+    save = CODE[CODE.index("  async _saveAussen() {"):]
+    save = save[: save.index("\n  }\n")]
+    assert "delete values.preis" in save and "dlg.fresh" in save
