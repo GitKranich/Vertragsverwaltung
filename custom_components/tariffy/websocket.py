@@ -950,6 +950,32 @@ async def ws_leerung_save(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/leerungen_nachtragen",
+        vol.Required("entry_id"): str,
+        vol.Required("behaelter"): str,
+        vol.Required("daten"): vol.All([vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$"))], vol.Length(max=400)),
+        vol.Optional("zaehlen", default=True): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_leerungen_nachtragen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Traegt mehrere Leerungen auf einmal nach; der Zaehler steigt nur, wenn `zaehlen` gesetzt ist."""
+    planer = _planer(hass, connection, msg)
+    if planer is None:
+        return
+    try:
+        neu = await planer.async_leerungen_nachtragen(
+            msg["behaelter"], [_tag(d) for d in msg["daten"]], zaehlen=msg["zaehlen"]
+        )
+    except (abfall.AbfallError, ValueError) as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], {"neu": neu})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "tariffy/leerung_delete", **LEERUNG_SCHEMA})
 @websocket_api.async_response
 async def ws_leerung_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -1045,6 +1071,7 @@ COMMANDS = (
     ws_behaelter_zaehler,
     ws_leerung_save,
     ws_leerung_delete,
+    ws_leerungen_nachtragen,
     ws_leerung_antwort,
     ws_leerung_test,
 )

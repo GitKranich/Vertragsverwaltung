@@ -7,6 +7,18 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.7] - 2026-11-29
+
+### Behoben
+
+- **Bearbeiten eines Vertrags „Abfallgebühren“ entfernte seine Behälter.** „Vertrag bearbeiten“ (zum Beispiel für den Betrag laut Bescheid) ersetzte die Vertragsdaten durch das Formular und verlor dabei Behälter, Leerungen und die Kalendereinstellungen (seit `1.44.0-beta.4`). Sie bleiben jetzt erhalten, wie Historie, Einmalposten und Dokumente. Ein Test prüft, dass jeder interne Wert eines Vertrags das Bearbeiten übersteht. Schon verlorene Behälter: neu anlegen; die Zähler-Helfer samt Statistik sind noch da und lassen sich wieder zuordnen (siehe unten).
+
+### Hinzugefügt
+
+- **Vorhandener Zähler-Helfer für einen Behälter:** Der Behälter-Dialog hat das Feld „Zähler-Helfer“, zum Beispiel wenn ein Behälter neu angelegt wurde.
+- **Mehrere Leerungen auf einmal nachtragen** im Dialog „Leerungen“ eines Behälters: die Daten einfügen (13.01.2026, 13.1.26 oder 2026-01-13, eins pro Zeile). Ohne Haken bei „Zähler um diese Leerungen erhöhen“ bleibt der Zähler, wie er ist (wenn er sie schon mitzählt). Ein schon erfasstes Datum zählt nur einmal. Neuer WebSocket-Befehl `tariffy/leerungen_nachtragen`.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.44.0-beta.6] - 2026-11-29
 
 ### Hinzugefügt

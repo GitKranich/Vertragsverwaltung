@@ -345,6 +345,35 @@ class LeerungsPlaner:
             await self.coordinator.async_refresh()
         return True
 
+    async def async_leerungen_nachtragen(self, bid: str, tage: list[date], *, zaehlen: bool = True) -> int:
+        """Traegt mehrere Leerungen auf einmal ein (zum Beispiel aus der Leerungsuebersicht des Entsorgers). Mit
+        `zaehlen` steigt der Zaehler je neuer Leerung um eins; ohne, wenn er sie schon mitzaehlt. Gibt die Zahl der
+        neuen Leerungen zurueck."""
+        data = self.entry.data
+        neu = 0
+        for tag in sorted(set(tage)):
+            data, ist_neu = abfall.leerung_eintragen(data, bid, tag)
+            neu += int(ist_neu)
+        if neu:
+            self.hass.config_entries.async_update_entry(self.entry, data=data)
+            if zaehlen:
+                eintrag = abfall.behaelter(data, bid) or {}
+                zaehler = eintrag.get("zaehler")
+                state = self.hass.states.get(zaehler) if zaehler else None
+                if state is not None:
+                    try:
+                        stand = int(float(state.state))
+                    except ValueError:
+                        stand = 0
+                    try:
+                        await self.hass.services.async_call(
+                            "counter", "set_value", {"entity_id": zaehler, "value": stand + neu}, blocking=True
+                        )
+                    except Exception as err:  # noqa: BLE001 - die Leerungen stehen trotzdem im Vertrag
+                        _LOGGER.warning("Tariffy: Zaehler %s nicht geaendert (%s)", zaehler, err)
+            await self.coordinator.async_refresh()
+        return neu
+
     async def async_leerung_entfernen(self, bid: str, tag: date, *, sonder: bool = False) -> None:
         self.hass.config_entries.async_update_entry(
             self.entry, data=abfall.leerung_entfernen(self.entry.data, bid, tag, sonder)

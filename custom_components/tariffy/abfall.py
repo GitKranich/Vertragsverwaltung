@@ -252,6 +252,8 @@ def _behaelter_werte(values: dict[str, Any], alt: dict[str, Any] | None) -> dict
         neu["groesse"] = int(groesse) if float(groesse).is_integer() else groesse
     else:
         neu.pop("groesse", None)
+    if "zaehler" in values and str(values.get("zaehler") or "").strip().lower() != (alt or {}).get("zaehler"):
+        neu.pop("sensor", None)  # ein anderer Zaehler: der Template-Sensor des alten gehoert nicht mehr dazu
     for key in ("zaehler", "sensor"):
         if key in values:  # nur, wenn das Panel es mitschickt (ein vorhandener Zaehler bleibt sonst erhalten)
             wert = str(values.get(key) or "").strip().lower()

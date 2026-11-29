@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.7] - 2026-11-29
+
+### Fixed
+
+- **Editing a waste-fees contract removed its bins.** "Edit contract" (for example to enter the amount of the fee notice) replaced the contract data with the form and dropped the bins, their collections and the calendar settings (since `1.44.0-beta.4`). They now stay, like history, one-off items and documents. A test checks that every internal value of a contract survives editing. Bins lost before: add them again; the counter helpers and their statistics are still there and can be chosen again (see below).
+
+### Added
+
+- **Existing counter helper for a bin:** the bin dialog has the field "Counter helper", for example after a bin was added again.
+- **Add several collections at once** in the dialog "Collections" of a bin: paste the dates (13.01.2026, 13.1.26 or 2026-01-13, one per line). With "Raise the counter by these collections" unticked the counter stays as it is (when it already counts them). A date already recorded counts only once. New WebSocket command `tariffy/leerungen_nachtragen`.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.44.0-beta.6] - 2026-11-29
 
 ### Added

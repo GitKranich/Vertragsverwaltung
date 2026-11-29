@@ -245,6 +245,8 @@ export default ({ h, icon, isNum, I18N }) => class {
       values[`sonder${i}`] = extra[i] ? String(extra[i][1]) : "";
     }
     fields.push(this._abSpec("nachfragen", "boolean", this._t("abAskThis")));
+    fields.push(this._abSpec("zaehler", "entity", this._t("abCounterExisting"), { domains: ["counter"] }));
+    values.zaehler = (b && b.zaehler) || "";
     this._dlg = { mode: "behaelter", stage: "form", id: c.entry_id, name: c.title, bid: b ? b.id : null, fields, values, fieldErrors: {}, message: null, asking: null };
     this._renderBehaelter();
   }
@@ -260,6 +262,7 @@ export default ({ h, icon, isNum, I18N }) => class {
       name: String(v.name || "").trim(), art: v.art, groesse: String(v.groesse || "").trim() || null,
       titel: String(v.titel || "").split(";").map((t) => t.trim()).filter(Boolean),
       preise: list("ab", "preis", 3), sonder_preise: list("sab", "sonder", 2), nachfragen: Boolean(v.nachfragen),
+      zaehler: String(v.zaehler || "").trim(),
     };
     dlg.fieldErrors = {};
     if (!values.name) { dlg.fieldErrors.name = this._t("abErr_invalid_name"); this._renderBehaelter(); return; }
@@ -292,6 +295,8 @@ export default ({ h, icon, isNum, I18N }) => class {
       h("h3", { class: "ab-sub", text: this._t("abExtraPrices") }),
       h("div", { class: "ab-pairs" }, this._abFields(pick(["sab0", "sonder0", "sab1", "sonder1"]))),
       this._abFields(pick(["nachfragen"])),
+      this._abFields(pick(["zaehler"])),
+      h("p", { class: "hint", text: this._t("abCounterExistingHint") }),
     ];
     if (dlg.message) body.push(h("div", { class: "err", role: "alert", text: dlg.message }));
     const buttons = [];
@@ -391,7 +396,45 @@ export default ({ h, icon, isNum, I18N }) => class {
     const r = await this._abCall(dlg, { type: "tariffy/leerung_save", entry_id: dlg.id, behaelter: dlg.bid, datum: dlg.values.datum, sonder: Boolean(dlg.values.sonder) }, () => this._renderLeerungen());
     if (r === null || this._dlg !== dlg) return;
     dlg.stage = "form";
+    dlg.note = null;
     dlg.message = r.neu ? null : this._t("abAlready");
+    this._renderLeerungen();
+  }
+
+  /* dates as the user pastes them: 13.01.2026, 13.1.26 or 2026-01-13, one per line or separated by commas or spaces */
+  _abDates(text) {
+    const dates = [];
+    const bad = [];
+    for (const part of String(text || "").split(/[\s,;]+/).filter(Boolean)) {
+      let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(part);
+      let y; let mo; let d;
+      if (m) { [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]; }
+      else if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(part))) {
+        [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+        if (y < 100) y += 2000;
+      } else { bad.push(part); continue; }
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { bad.push(part); continue; }
+      dates.push(`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+    }
+    return { dates: [...new Set(dates)].sort(), bad };
+  }
+
+  async _saveLeerungenListe() {
+    const dlg = this._dlg;
+    const { dates, bad } = this._abDates(dlg.bulk);
+    if (bad.length || !dates.length) {
+      dlg.message = bad.length ? this._t("abBulkBad", { v: bad.slice(0, 5).join(", ") }) : this._t("abBulkEmpty");
+      this._renderLeerungen();
+      return;
+    }
+    const r = await this._abCall(dlg, { type: "tariffy/leerungen_nachtragen", entry_id: dlg.id, behaelter: dlg.bid, daten: dates, zaehlen: dlg.bulkCount !== false },
+      () => this._renderLeerungen());
+    if (r === null || this._dlg !== dlg) return;
+    dlg.stage = "form";
+    dlg.bulk = "";
+    dlg.message = null;
+    dlg.note = this._t("abBulkDone", { n: String(r.neu), m: String(dates.length - r.neu) });
     this._renderLeerungen();
   }
 
@@ -420,10 +463,22 @@ export default ({ h, icon, isNum, I18N }) => class {
       h("h3", { class: "ab-sub", text: this._t("abAddLater") }),
       this._abFields(dlg),
       h("p", { class: "hint", text: this._t("abAddHint") }),
+      h("div", { class: "actions" },
+        h("button", { class: "btn go", type: "button", disabled: busy ? "" : null, text: this._t(busy ? "dlgSaving" : "abAddGo"), onclick: () => this._saveLeerung() })),
+      h("h3", { class: "ab-sub", text: this._t("abBulk") }),
     ];
+    const area = h("textarea", { id: "f-bulk", rows: "5", spellcheck: "false", placeholder: "13.01.2026\n27.01.2026\n10.02.2026",
+      style: "font-family:monospace", oninput: (ev) => { dlg.bulk = ev.target.value; } });
+    area.value = dlg.bulk || "";
+    body.push(h("label", { class: "fld", for: "f-bulk" }, h("span", { class: "lbl", text: this._t("abBulkDates") }), area));
+    body.push(h("label", { class: "check" },
+      h("input", { type: "checkbox", checked: dlg.bulkCount !== false ? "" : null, onchange: (ev) => { dlg.bulkCount = ev.target.checked; } }),
+      h("span", { text: this._t("abBulkCount") })));
+    body.push(h("p", { class: "hint", text: this._t("abBulkHint") }));
+    if (dlg.note) body.push(h("p", { class: "zok", role: "status", text: dlg.note }));
     if (dlg.message) body.push(h("div", { class: "err", role: "alert", text: dlg.message }));
     body.push(h("div", { class: "actions" },
-      h("button", { class: "btn go", type: "button", disabled: busy ? "" : null, text: this._t(busy ? "dlgSaving" : "abAddGo"), onclick: () => this._saveLeerung() }),
+      h("button", { class: "btn go", type: "button", disabled: busy ? "" : null, text: this._t(busy ? "dlgSaving" : "abBulkGo"), onclick: () => this._saveLeerungenListe() }),
       h("button", { class: "btn", type: "button", disabled: busy ? "" : null, text: this._t("dlgClose"), onclick: () => this._closeFlow() })));
     this._mountDialog(dlg, body, busy);
   }

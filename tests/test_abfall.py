@@ -483,3 +483,90 @@ class TestSaldo:
         await _call(client, "abfall_save", entry_id=entry.entry_id, values={"jahresgebuehr": 132.91})
         await _call(client, "abfall_save", entry_id=entry.entry_id, values={"uhrzeit": "19:00"})
         assert abfall.jahresgebuehr(hass.config_entries.async_get_entry(entry.entry_id).data) == 132.91
+
+
+class TestBearbeiten:
+    async def test_editing_the_contract_keeps_bins_and_calendar(self, frontend_env, hass, hass_ws_client, freezer, notify_calls):  # noqa: F811
+        """Vertrag bearbeiten (zum Beispiel den Betrag laut Bescheid) liess in beta.4 bis beta.6 die Behaelter verschwinden."""
+        from homeassistant.data_entry_flow import FlowResultType
+
+        from .test_reconfigure import _form_defaults
+
+        async def _reconfigure(hass, entry, first):
+            result = await hass.config_entries.flow.async_init(
+                "tariffy", context={"source": "reconfigure", "entry_id": entry.entry_id}
+            )
+            werte = {**_form_defaults(result), **first}
+            while result["type"] is FlowResultType.FORM:  # jede Seite so abschicken, wie sie kommt
+                result = await hass.config_entries.flow.async_configure(result["flow_id"], werte)
+                werte = _form_defaults(result) if result["type"] is FlowResultType.FORM else {}
+            assert result["reason"] == "reconfigure_successful", result
+            await hass.async_block_till_done()
+            return entry.data
+
+        client = await hass_ws_client()
+        entry = await _vertrag(hass, freezer, client)
+        bid = _ids(entry)["Restmüll 120 l"]
+        await _call(client, "leerung_save", entry_id=entry.entry_id, behaelter=bid, datum="2026-11-24")
+        vorher_b = abfall.behaelter_liste(entry.data)
+        vorher_a = abfall.einstellungen(entry.data)
+        data = await _reconfigure(hass, entry, first={"tarif": "Bescheid 2026"})
+        assert abfall.behaelter_liste(data) == vorher_b
+        assert abfall.einstellungen(data) == vorher_a
+
+
+def test_every_internal_key_survives_editing():
+    """Was das Panel oder der Coordinator in den Vertragsdaten ablegt ("_..."), muss beim Bearbeiten bleiben."""
+    from custom_components.tariffy import config_flow, const
+
+    intern = {
+        value for name, value in vars(const).items()
+        if name.startswith("CONF_") and isinstance(value, str) and value.startswith("_")
+    }
+    # die Abschlagsaenderung pflegt das Bearbeiten selbst (_stamp_abschlag_change)
+    erwartet = intern - {const.CONF_ABSCHLAG_AB_DATUM, const.CONF_ABSCHLAG_VORHERIGER_WERT}
+    assert erwartet - set(config_flow._INTERNER_ZUSTAND) == set()  # noqa: SLF001
+
+
+async def test_a_bin_can_use_an_existing_counter(frontend_env, hass, hass_ws_client, freezer, notify_calls):  # noqa: F811
+    client = await hass_ws_client()
+    entry = await _vertrag(hass, freezer, client)
+    await client.send_json_auto_id({"type": "counter/create", "name": "Leerungen Bio", "initial": 0, "step": 1})
+    assert (await client.receive_json())["success"]
+    bid = _ids(entry)["Bio 120 l"]
+    reply = await _call(client, "behaelter_save", entry_id=entry.entry_id, behaelter=bid,
+                        values={**BIO, "zaehler": "counter.leerungen_bio"})
+    assert reply["success"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    assert abfall.behaelter(entry.data, bid)["zaehler"] == "counter.leerungen_bio"
+    await _call(client, "leerung_save", entry_id=entry.entry_id, behaelter=bid, datum="2026-11-17")
+    await hass.async_block_till_done()
+    assert hass.states.get("counter.leerungen_bio").state == "1"
+    reply = await _call(client, "behaelter_save", entry_id=entry.entry_id, behaelter=bid,
+                        values={**BIO, "zaehler": "sensor.irgendwas"})
+    assert reply["error"]["code"] == "invalid_zaehler"
+
+
+async def test_several_collections_at_once(frontend_env, hass, hass_ws_client, freezer, notify_calls):  # noqa: F811
+    client = await hass_ws_client()
+    entry = await _vertrag(hass, freezer, client)
+    await client.send_json_auto_id({"type": "counter/create", "name": "Leerungen Rest", "initial": 0, "step": 1})
+    assert (await client.receive_json())["success"]
+    bid = _ids(entry)["Restmüll 120 l"]
+    await _call(client, "behaelter_save", entry_id=entry.entry_id, behaelter=bid, values={**REST, "zaehler": "counter.leerungen_rest"})
+    await hass.async_block_till_done()
+    await hass.services.async_call("counter", "set_value", {"entity_id": "counter.leerungen_rest", "value": 2}, blocking=True)
+    # der Zaehler zaehlt die beiden schon mit: nicht erhoehen
+    reply = await _call(client, "leerungen_nachtragen", entry_id=entry.entry_id, behaelter=bid,
+                        daten=["2026-01-13", "2026-01-27"], zaehlen=False)
+    assert reply["result"] == {"neu": 2}
+    assert hass.states.get("counter.leerungen_rest").state == "2"
+    # mit Erhoehen: nur die neuen zaehlen
+    reply = await _call(client, "leerungen_nachtragen", entry_id=entry.entry_id, behaelter=bid,
+                        daten=["2026-01-27", "2026-02-10", "2026-02-24"])
+    assert reply["result"] == {"neu": 2}
+    await hass.async_block_till_done()
+    assert hass.states.get("counter.leerungen_rest").state == "4"
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    assert abfall.behaelter(entry.data, bid)["leerungen"] == ["2026-01-13", "2026-01-27", "2026-02-10", "2026-02-24"]

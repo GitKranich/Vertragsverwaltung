@@ -27,7 +27,9 @@ from .const import (
     CONF_SCHLUSSRATE,
     CONF_SOLLZINS,
     SPARTE_LOAN,
+    CONF_ABFALL,
     CONF_AUSSENZAEHLER,
+    CONF_BEHAELTER,
     CONF_DOKUMENTE,
     CONF_EINMALPOSTEN,
     CONF_PREISAENDERUNGEN,
@@ -252,6 +254,9 @@ _INTERNER_ZUSTAND = (
     CONF_AUSSENZAEHLER,
     CONF_PREISAENDERUNGEN,
     CONF_DOKUMENTE,
+    # Abfall: Behaelter mit ihren Leerungen und der Abfallkalender (im Panel gepflegt, in keinem Formular)
+    CONF_ABFALL,
+    CONF_BEHAELTER,
     # ohne Auswahlfeld (nur ein Objekt) bleibt der Vertrag in seinem Objekt
     CONF_OBJEKT,
 )
