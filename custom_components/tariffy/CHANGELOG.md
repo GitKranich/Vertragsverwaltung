@@ -7,6 +7,26 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-11-29
+
+Dieses Release fasst die Betas `1.44.0-beta.1` bis `1.44.0-beta.7` zusammen. **Bestehende Verträge laufen ohne jede Änderung weiter**; die Sensorwerte bleiben gleich, außer dem empfohlenen Abschlag, wenn du für die letzte Laufzeit einen eigenen Verbrauch eingetragen hast, und Verbrauchsverträgen ohne Zähler, die ihren Verbrauch jetzt schätzen.
+
+### Hinzugefügt
+
+- **Abfallgebühren mit Behältern und Leerungen:** Ein Hauskosten-Vertrag der Art Abfallgebühren bekommt Behälter (Restmüll, Bio, Papier, Gelbe Tonne, Glas), jeder mit Gebühr je Leerung (mit Preisänderung ab einem Datum), optional einer Gebühr je Sonderleerung und einem eigenen Zähler-Helfer (im Panel angelegt oder ein vorhandener). Die Abholtermine kommen direkt aus dem Link eines iCalendar-Abos (zum Beispiel „URL ANZEIGEN“ der AVL Ludwigsburg) oder aus einer Kalender-Entität; Tariffy holt sie einmal am Tag und bietet die gefundenen Titel an. Zu einer einstellbaren Uhrzeit fragt es auf mehreren Geräten, ob eine Tonne rausgestellt wurde (Knöpfe auf Handys mit der Companion-App); sobald ein Gerät antwortet, verschwindet die Frage auf allen. Jede Leerung zählt mit der Gebühr ihres Tages in den Kosten; mit der **Jahresgebühr laut Bescheid** zeigt der Vertrag den Rest der Vorauszahlung und die erwartete Nach- oder Rückzahlung zum Laufzeitende. Neu: Kalender „Abfallkalender“, je Behälter der Sensor „Nächste Leerung <Behälter>“, Dienst `tariffy.leerung_erfassen`, mehrere Leerungen auf einmal nachtragen.
+- **Schätzung ohne Zähler:** Ein Strom-, Gas- oder Wasservertrag ohne Verbrauchssensor schätzt den Verbrauch bisher aus dem Jahresverbrauch (Option je Vertrag, Standard: an) und rechnet daraus Kosten bisher, Saldo und Prognose, gekennzeichnet als „geschätzt“.
+
+### Geändert
+
+- **Empfohlener Abschlag nach einem Vertragswechsel** nutzt den für die vorherige Laufzeit eingetragenen Verbrauch und ihre echte Dauer (übernommen aus weskona/tariffy 1.33.1).
+- **„Abschlag anpassen“ wenige Wochen vor dem Vertragsende** nennt die erwartete Nachzahlung und den Betrag für die nächste Laufzeit, statt alles auf einen Monat zu legen.
+- **Wasser mit Außenzähler:** voller Wasserpreis und Mischpreis in eigenen Zeilen; das Preisfeld eines Außenzählers ist mit dem Frischwasserpreis vorbelegt.
+
+### Behoben
+
+- **Wechsel zum Folgevertrag** behält Zählerstand-Eingabe, Prognose-Methode und Abschlagswarnung.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.44.0-beta.7] - 2026-11-29
 
 ### Behoben

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-11-29
+
+This release brings together the betas `1.44.0-beta.1` to `1.44.0-beta.7`. **Existing contracts keep working without any change**; the sensor values stay the same, apart from the recommended instalment when you entered your own consumption for the last term, and metered contracts without a meter that now estimate their consumption.
+
+### Added
+
+- **Waste fees with bins and collections:** a house-costs contract of the kind waste fees gets bins (residual waste, bio, paper, yellow bin, glass), each with a fee per collection (with price changes from a date), an optional fee per extra collection and a counter helper of its own (created from the panel, or an existing one). The collection dates come directly from the link of an iCalendar subscription (for example "URL ANZEIGEN" of the AVL Ludwigsburg) or from a calendar entity; Tariffy fetches them once a day and offers the titles it found. At a time of your choice it asks on several devices whether a bin was put out (buttons on phones with the Companion app); as soon as one device answers, the question disappears on all of them. Every collection counts with the fee of its day in the costs; with the **annual fee per notice** the contract shows the balance of the prepayment and the expected additional payment or refund at the end of the term. New: calendar "Waste calendar", sensor "Next collection <bin>" per bin, service `tariffy.leerung_erfassen`, adding several collections at once.
+- **Estimate without a meter:** an electricity, gas or water contract without a consumption sensor estimates its consumption so far from the annual consumption (option per contract, on by default) and calculates cost so far, balance and forecast from it, marked "estimated".
+
+### Changed
+
+- **Recommended instalment after a contract switch** uses the consumption you entered for the previous term and its real length (taken over from weskona/tariffy 1.33.1).
+- **"Adjust the instalment" a few weeks before the contract end** names the expected balance and the amount that fits the next term instead of putting everything on one month.
+- **Water with an outdoor meter:** the full water price and the mixed price are shown in rows of their own; the price field of an outdoor meter is prefilled with the fresh-water price.
+
+### Fixed
+
+- **Switch to the next contract** keeps the meter reading input, the forecast method and the instalment warning.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.44.0-beta.7] - 2026-11-29
 
 ### Fixed
