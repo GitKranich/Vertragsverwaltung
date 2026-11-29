@@ -7,6 +7,13 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.3] - 2026-11-29
+
+### Hinzugefügt
+
+- **Schätzung ohne Zähler:** Ein Strom-, Gas- oder Wasservertrag ohne Verbrauchssensor schätzt den Verbrauch bisher jetzt aus dem **Jahresverbrauch** (bei saisonaler Prognose nach Jahreszeit mit dem Standardprofil, sonst gleichmäßig nach Tagen). Daraus rechnet Tariffy **Kosten bisher** (Grund- und Arbeitspreis, auch mit Preisänderungen im Vertrag), **Saldo** und **Prognose** wie mit einem Zähler. Überall gekennzeichnet mit „geschätzt (Jahresverbrauch)“; eine Laufzeit, die in die Historie wandert, behält die Kennzeichnung. Eine Schätzung löst nie die Abschlagswarnung aus. Sobald ein Verbrauchssensor zugeordnet ist, zählt der gemessene Verbrauch.
+- Neue Option je Vertrag **„Ohne Zähler aus Jahresverbrauch schätzen“** (Standard: an) im Schritt Energie, Gas bzw. Wasser. Nicht für Strom mit Zweitarif, Staffelpreise und Außenzähler. Die Option bleibt beim Wechsel zum Folgevertrag erhalten.
+
 ## [1.44.0-beta.2] - 2026-11-29
 
 ### Behoben

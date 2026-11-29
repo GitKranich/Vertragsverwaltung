@@ -74,6 +74,7 @@ from .const import (
     CONF_NOTIFY_GESENDET,
     CONF_NOTIFY_TARGET,
     CONF_OBJEKT,
+    CONF_SCHAETZEN,
     CONF_OEKOSTROM,
     CONF_PREISGARANTIE,
     CONF_SPARTE,
@@ -136,6 +137,7 @@ from .prognose import (
     standardprofil as _standardprofil,
     monatsprofil_aus_statistik as _monatsprofil_aus_statistik,
     prognose_abschnitte as _prognose_abschnitte,
+    geschaetzter_verbrauch as _geschaetzter_verbrauch,
     rest_arbeitspreis_kosten_abschnitte as _rest_arbeitspreis_kosten_abschnitte,
     integral_monate as _integral_monate,
 )
@@ -587,6 +589,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             "verbrauch": _zahl(d.get("verbrauch_bisher")),
             "abgeschlossen": heute.isoformat(),
+            # ohne Zaehler aus dem Jahresverbrauch geschaetzt (Verbrauch, Kosten und Saldo)
+            **({"geschaetzt": True} if d.get("verbrauch_geschaetzt") else {}),
             **(
                 {
                     "kredit_summe": _zahl(alt.get(CONF_KREDIT_SUMME)),
@@ -738,7 +742,10 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # (Zahl-Helfer fuer "Zaehlerstand erfassen"), Prognose-Methode und Abschlagswarnung
             **{
                 key: self.entry.data[key]
-                for key in (CONF_ZAEHLERSTAND_EINGABE, CONF_PROGNOSE, CONF_ABSCHLAG_WARNUNG, CONF_ABSCHLAG_WARNUNG_SCHWELLE)
+                for key in (
+                    CONF_ZAEHLERSTAND_EINGABE, CONF_PROGNOSE, CONF_ABSCHLAG_WARNUNG, CONF_ABSCHLAG_WARNUNG_SCHWELLE,
+                    CONF_SCHAETZEN,
+                )
                 if self.entry.data.get(key) not in (None, "")
             },
         }
@@ -1720,6 +1727,30 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             diag["ergebnis"] = verbrauch_bisher
             self._log_verbrauch_status(verbrauch_sensor, verbrauch_bisher, diag)
 
+        # ---- Ohne Zaehler: Verbrauch bisher aus dem Jahresverbrauch schaetzen ----
+        # Damit rechnen Kosten bisher (Grund- und Arbeitspreis, Preisaenderungen), Saldo und
+        # Prognose wie mit einem Zaehler, nur gekennzeichnet als geschaetzt. Nicht fuer
+        # Zweizaehler, Staffeltarife und Aussenzaehler; sobald ein Sensor da ist, zaehlt er.
+        verbrauch_geschaetzt = False
+        jahresverbrauch_schaetzung = _f(data.get(CONF_JAHRESVERBRAUCH))
+        if (
+            verbrauch_bisher is None
+            and not verbrauch_sensor
+            and sparte in ("electricity", GAS_SPARTE, WASSER_SPARTE)
+            and data.get(CONF_SCHAETZEN, True) is not False
+            and jahresverbrauch_schaetzung
+            and beginn is not None
+            and heute >= beginn
+            and _f(data.get(CONF_ARBEITSPREIS_NACHT)) is None
+            and not data.get(CONF_TIERED)
+            and not data.get(CONF_AUSSENZAEHLER)
+        ):
+            bis = min(heute, ende) if ende is not None else heute
+            verbrauch_bisher = _geschaetzter_verbrauch(
+                jahresverbrauch_schaetzung, sparte, data.get(CONF_PROGNOSE) == PROGNOSE_SAISONAL, beginn, bis
+            )
+            verbrauch_geschaetzt = True
+
         # ---- Zweizaehlertarif: Niedertarif-Register dazu addieren ----
         # verbrauch_bisher (oben) ist an dieser Stelle das Hochtarif-Register
         # (verbrauch_sensor wird beim Zweizaehlertarif implizit als HT
@@ -2117,6 +2148,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         warnung_aktiv = bool(
             data.get(CONF_ABSCHLAG_WARNUNG)
+            and not verbrauch_geschaetzt  # eine Schaetzung loest keine Warnung aus
             and prognose_real is not None
             and prognose_real < -warnung_schwelle
             and not archiviert
@@ -2231,6 +2263,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 else None
             ),
             "verbrauch_bisher": verbrauch_bisher,
+            # Verbrauch bisher (und alles daraus) geschaetzt aus dem Jahresverbrauch, ohne Zaehler
+            "verbrauch_geschaetzt": verbrauch_geschaetzt,
             "statistik_brueche": self._statistik_brueche_melden(),
             "verbrauch_hochgerechnet": verbrauch_hochgerechnet,
             "prognose_real": prognose_real,

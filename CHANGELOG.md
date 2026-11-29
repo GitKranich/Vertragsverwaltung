@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.3] - 2026-11-29
+
+### Added
+
+- **Estimate without a meter:** an electricity, gas or water contract without a consumption sensor now estimates its consumption so far from the **annual consumption** (with the seasonal forecast by season using the standard profile, otherwise evenly by days). From it Tariffy calculates **cost so far** (base price and energy price, including price changes in the contract), **balance** and **forecast** as with a meter. Everywhere marked "estimated (annual consumption)"; a term moved to the history keeps the mark. An estimate never triggers the instalment warning. As soon as a consumption sensor is assigned, the measured consumption counts.
+- New option per contract **"Estimate from the annual consumption without a meter"** (on by default) in the energy, gas and water step. Not for two-rate electricity, tiered prices and outdoor meters. The option and the meter reading input stay when switching to the next contract.
+
 ## [1.44.0-beta.2] - 2026-11-29
 
 ### Fixed

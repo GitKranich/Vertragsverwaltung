@@ -16,6 +16,8 @@ CONF_BEGINN = "beginn"
 CONF_ENDE = "ende"
 # Objekt (Haus, Wohnung, ...), zu dem der Vertrag gehoert; die Objekte selbst stehen in objekte.py
 CONF_OBJEKT = "objekt_id"
+# Verbrauchsvertrag ohne Verbrauchssensor: Verbrauch bisher aus dem Jahresverbrauch schaetzen (Standard: an)
+CONF_SCHAETZEN = "verbrauch_schaetzen"
 
 # Kosten
 CONF_ARBEITSPREIS = "arbeitspreis"

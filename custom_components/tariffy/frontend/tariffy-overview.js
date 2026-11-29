@@ -353,13 +353,15 @@ export default ({ h, svg, icon, isNum, METERED, GRID }) => class {
       c.ende ? this._tile(this._t("contractEnd"), this._date(c.ende)) : null,
     ] : d.measured
       ? [
-        this._tile(this._t("costSoFar"), this._money(c.kosten_bisher, c.currency, { digits: 2 })),
+        this._tile(this._t("costSoFar"), this._money(c.kosten_bisher, c.currency, { digits: 2 }),
+          c.verbrauch_geschaetzt ? this._t("estimated") : null),
         isNum(c.guthaben_bisher)
           ? this._tile(this._t("saldoShort"), this._money(c.guthaben_bisher, c.currency, { sign: true, digits: 2 }), null,
             c.guthaben_bisher < 0 ? "red-t" : "green-t")
           : null,
-        this._tile(this._t("consumption"), `${this._num(c.verbrauch_bisher, 0)} ${unit}`,
-          isNum(c.verbrauch_hochgerechnet) ? this._t("projected", { v: `${this._num(c.verbrauch_hochgerechnet, 0)} ${unit}` }) : null),
+        this._tile(this._t("consumption"), `${c.verbrauch_geschaetzt ? "≈ " : ""}${this._num(c.verbrauch_bisher, 0)} ${unit}`,
+          c.verbrauch_geschaetzt ? this._t("estimated")
+            : isNum(c.verbrauch_hochgerechnet) ? this._t("projected", { v: `${this._num(c.verbrauch_hochgerechnet, 0)} ${unit}` }) : null),
       ]
       : [
         this._tile(this._t("instalment"), this._money(c.abschlag, c.currency, { digits: 2 })),

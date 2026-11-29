@@ -203,8 +203,11 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
       h("td", {}, `${this._date(t.beginn)} – ${t.ende ? this._date(t.ende) : "–"}`,
         h("span", { class: "t2", text: [t.anbieter, t.tarif].filter(Boolean).join(" · ") || "–" })),
       cell(this._t("colInstalment"), isNum(t.abschlag) ? this._money(t.abschlag, c.currency, { digits: 2 }) : "–"),
-      cell(this._t("colTermCost"), this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 })),
-      cell(this._t("colUsage"), isNum(t.verbrauch) ? `${this._num(t.verbrauch, 0)} ${this._unit(c)}` : "–"),
+      t.geschaetzt
+        ? h("td", { "data-label": this._t("colTermCost") }, this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 }),
+          h("span", { class: "t2", text: this._t("estimated") }))
+        : cell(this._t("colTermCost"), this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 })),
+      cell(this._t("colUsage"), isNum(t.verbrauch) ? `${t.geschaetzt ? "≈ " : ""}${this._num(t.verbrauch, 0)} ${this._unit(c)}` : "–"),
       cell(this._t("colTermBalance"), isNum(t.saldo) ? this._money(t.saldo, c.currency, { sign: true, digits: 2 }) : "–", tone(t.saldo)),
       this._isAdmin ? h("td", { class: "act" }, h("button", {
         class: "icon-btn", type: "button", title: this._t("termEdit"), "aria-label": this._t("termEdit"),

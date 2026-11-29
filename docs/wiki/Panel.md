@@ -70,6 +70,12 @@ Die normalen Backups von Home Assistant sichern Tariffy schon vollständig mit. 
 - **Gelöschte Verträge:** Wird ein Vertrag gelöscht (im Panel oder in Home Assistant), merkt sich Tariffy ihn **30 Tage lang** (höchstens die letzten 20) und bietet ihn im Tab **Sicherung** zum **Zurückholen** an, mit Rückfrage. Das geht nicht, wenn es inzwischen einen Vertrag mit gleichem Namen und gleicher Sparte gibt. Die Daten liegen in Home Assistants Speicher (`.storage/tariffy.deleted`) und werden nach 30 Tagen entfernt; mit **Jetzt vergessen** (mit Rückfrage) verschwindet ein Eintrag sofort, auch seine persönlichen Daten.
 - **Grenze:** Das Panel gibt es erst, wenn mindestens ein Vertrag existiert. Wurde der letzte Vertrag gelöscht, legst du zuerst irgendeinen neuen Vertrag an, dann steht das Panel wieder zur Verfügung.
 
+## Ohne Zähler: Schätzung aus dem Jahresverbrauch
+
+Hat ein Strom-, Gas- oder Wasservertrag keinen Verbrauchssensor, schätzt Tariffy den Verbrauch bisher aus dem **Jahresverbrauch** des Vertrags: bei der Prognose „saisonal“ nach Jahreszeit (Standardprofil, Winter mehr), sonst gleichmäßig nach Tagen. Daraus entstehen Kosten bisher (Grundpreis plus Arbeitspreis, auch mit Preisänderungen), Saldo und Prognose. Alle diese Werte sind mit **„geschätzt (Jahresverbrauch)“** gekennzeichnet; die Abschlagswarnung reagiert nicht auf eine Schätzung. Beim Gas gilt der Jahresverbrauch in der Gaseinheit des Vertrags (meist m³).
+
+Abschalten lässt sich das je Vertrag mit **„Ohne Zähler aus Jahresverbrauch schätzen“** unter „Vertrag bearbeiten“. Sobald ein Zähler zugeordnet ist (z. B. über „Zähler anlegen“), rechnet Tariffy wieder mit dem gemessenen Verbrauch.
+
 ## Zähler anlegen
 
 Ein Strom-, Gas- oder Wasservertrag ohne Verbrauchssensor hat im Tab **Verträge** in den Details den Button **Zähler anlegen** (nur Administratoren). Du gibst den Namen (vorgeschlagen: Zählerart und Objekt, z. B. „Gaszähler Bahnhofstraße“) und den heutigen Zählerstand ein. Tariffy legt dann zwei echte Helfer in Home Assistant an und ordnet sie dem Vertrag zu:

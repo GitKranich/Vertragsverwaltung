@@ -268,6 +268,24 @@ def create_meter(browser, base: str) -> None:
         page.close()
 
 
+def estimated(browser, base: str) -> None:
+    """A metered contract without a meter: consumption, cost so far and balance are marked as estimated."""
+    root = "window.__panel.shadowRoot"
+    page, errors = open_page(browser, f"{base}?lang=de")
+    page.evaluate("""() => { const p = window.__panel; const c = p._all.find((x) => x.sparte === 'gas' && !x.archiviert);
+      Object.assign(c, { verbrauch_geschaetzt: true, hat_zaehler: false, zaehlerstand_eingabe: null });
+      p._open = new Set([c.entry_id]); p._render(); }""")
+    page.wait_for_timeout(100)
+    check("geschätzt (Jahresverbrauch)" in page.evaluate(f"() => {root}.textContent"), "overview: marked as estimated")
+    click_tab(page, 1)
+    check("geschätzt (Jahresverbrauch)" in page.evaluate(f"() => {root}.textContent"), "costs: marked as estimated")
+    click_tab(page, 2)
+    shown = page.evaluate(f"() => {root}.textContent")
+    check("aus dem Jahresverbrauch geschätzt" in shown, "contract details: the meter section says it is an estimate")
+    check(not errors, f"estimated: no browser error {errors}")
+    page.close()
+
+
 def main() -> int:
     server, base = serve()
     try:
@@ -279,6 +297,7 @@ def main() -> int:
             dialogs(browser, base)
             properties(browser, base)
             create_meter(browser, base)
+            estimated(browser, base)
             browser.close()
     finally:
         server.shutdown()

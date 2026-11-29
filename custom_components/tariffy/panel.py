@@ -78,6 +78,7 @@ CONTRACT_FIELDS = (
     "naechste_zahlung",
     "jahreskosten",
     "verbrauch_bisher",
+    "verbrauch_geschaetzt",
     "verbrauch_bisher_ht",
     "verbrauch_bisher_nt",
     "verbrauch_hochgerechnet",

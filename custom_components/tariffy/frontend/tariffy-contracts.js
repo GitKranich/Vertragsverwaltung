@@ -106,7 +106,8 @@ export default ({ h, icon, isNum, METERED }) => class {
       this._onceSection(c),
       this._docSection(c),
       d.measured || d.hasMetering || isNum(c.verbrauch_letzte_laufzeit) ? section(this._t("secConsumption"), [
-        row(this._t("soFar"), amount(c.verbrauch_bisher)),
+        row(this._t("soFar"), c.verbrauch_geschaetzt && amount(c.verbrauch_bisher)
+          ? `${amount(c.verbrauch_bisher)} · ${this._t("estimated")}` : amount(c.verbrauch_bisher)),
         row(this._t("gardenUse"), amount1(c.garten_verbrauch)),
         row(this._t("wwUse"), amount1(c.abwasserpflichtiger_verbrauch)),
         row(this._t("soFarHigh"), amount(c.verbrauch_bisher_ht)),

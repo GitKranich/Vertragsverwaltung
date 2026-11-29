@@ -7,7 +7,7 @@ laufendes System testen lassen. Der Coordinator (coordinator.py) ruft sie auf.
 from __future__ import annotations
 
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from .const import GAS_SPARTE
@@ -68,6 +68,25 @@ def profil_summe(profil: dict[int, float], von: date, bis: date) -> float | None
         summe += wert * (ende - tag).days
         tag = ende
     return summe
+
+
+def geschaetzter_verbrauch(
+    jahresverbrauch: float, sparte: str | None, saisonal: bool, beginn: date, heute: date
+) -> float:
+    """Verbrauch von `beginn` bis `heute`, geschaetzt aus dem Jahresverbrauch (ohne Zaehler).
+
+    Strom und Gas mit saisonaler Prognose nach dem Standardprofil (Wintermonate mehr), sonst
+    gleichmaessig nach Tagen."""
+    if heute <= beginn or jahresverbrauch <= 0:
+        return 0.0
+    anteil = (heute - beginn).days / 365
+    if saisonal and sparte in ("electricity", GAS_SPARTE):
+        profil = standardprofil(sparte)
+        teil = profil_summe(profil, beginn, heute)
+        jahr = profil_summe(profil, beginn, beginn + timedelta(days=365))
+        if teil is not None and jahr:
+            anteil = teil / jahr
+    return round(jahresverbrauch * anteil, 1)
 
 
 def prognose_abschnitte(

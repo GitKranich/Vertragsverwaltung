@@ -39,7 +39,7 @@ export default ({ h, icon, isNum, I18N }) => class {
   _noMeterSection(c) {
     if (!this._isAdmin || c.hat_zaehler || !["electricity", "gas", "water"].includes(c.sparte)) return null;
     return h("div", { class: "sec" }, h("h4", { text: this._t("secMeter") }),
-      h("p", { class: "hint", text: this._t("zNoMeter") }),
+      h("p", { class: "hint", text: this._t(c.verbrauch_geschaetzt ? "zNoMeterEstimated" : "zNoMeter") }),
       h("div", { class: "once-add" }, h("button", { class: "btn", type: "button", onclick: () => this._openZaehler(c) },
         icon("plus"), this._t("zCreate"))));
   }
