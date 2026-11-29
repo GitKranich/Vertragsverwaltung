@@ -328,6 +328,11 @@ export default ({ h, icon, isNum, FLOWS, ownIcon }) => class {
     if (dlg.mode === "doc") { this._renderDocDialog(); return; }
     if (dlg.mode === "objekte") { this._renderObjekteDialog(); return; }
     if (dlg.mode === "zaehler") { this._renderZaehlerDialog(); return; }
+    if (dlg.mode === "abfallCfg") { this._renderAbfallCfg(); return; }
+    if (dlg.mode === "behaelter") { this._renderBehaelter(); return; }
+    if (dlg.mode === "bzaehler") { this._renderBZaehler(); return; }
+    if (dlg.mode === "leerungen") { this._renderLeerungen(); return; }
+    if (dlg.mode === "antwort") { this._renderAntwort(); return; }
     const busy = dlg.stage === "saving";
     const body = [h("h2", { id: "dlg-title", text: this._t({ edit: "dlgTitleEdit", create: "dlgTitleCreate", next: "dlgTitle" }[dlg.mode], { name: dlg.name }) })];
     const buttons = [];

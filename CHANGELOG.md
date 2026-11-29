@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.4] - 2026-11-29
+
+### Added
+
+- **Waste bins and collections** in a house-costs contract of the kind **Waste fees**: the annual fee stays the flat rate of the contract; each bin (residual waste, bio, paper, yellow bin, glass) gets a **fee per collection** with price changes from a date, an optional **fee per extra collection**, and a **counter helper** of its own. Everything in the panel (tab Contracts → details of the contract → "Bins and collections", administrators).
+- **Collection dates directly in Tariffy:** the link of an iCalendar subscription (for example "URL ANZEIGEN" of the AVL Ludwigsburg; `webcal://` becomes `https://`) or a calendar entity of Home Assistant. Tariffy fetches the dates once a day at night, keeps them in `.storage/tariffy.abfall` (when the source is not reachable the last dates stay in use; after three days a notification says so) and shows the titles it found, so a bin is assigned by picking its title. Titles are compared without case, spaces and with ü = ue (the AVL writes `Restmuellbehaelter `). Waste Collection Schedule is not needed.
+- **Question with buttons on several devices:** at a time of your choice (default 18:00, the day before or on the day) Tariffy asks about the bins of the collection day. Several notify targets can be chosen; phones with the Companion app (`notify.mobile_app_…`) get buttons (one bin: "✓" / "Not put out"; two: "Both", "Only A", "Only B"; more: "All", "None", "Choose…"). All devices get the same `tag`: as soon as one answers (button, panel or service), Tariffy sends `clear_notification` to all of them and the question disappears everywhere. Unanswered questions stay in the panel for 14 days under "not answered yet". Without a reachable target the question is a notification in Home Assistant.
+- **Counter helper per bin:** "Create counter" creates a real `counter` helper and a template sensor with `total_increasing` (unit "Leerungen"/"collections") and long-term statistics, like "Create meter" does for meters. Every collection raises the counter, a deleted one lowers it; the same collection counts only once. Helpers and statistics stay when the contract or Tariffy is removed.
+- **Costs:** every collection counts with the fee of its day. Cost so far, cost per year and the cost over the term of the contract contain the collections; the forecast takes the remaining dates times the share of dates the bin was put out so far. The costs tab lists the annual fee and every bin below the contract.
+- New entities for a waste contract: a **calendar** "Waste calendar" with the dates and per bin a sensor **"Next collection <bin>"** (date, with collections, cost, fee and the next dates as attributes).
+- New service **`tariffy.leerung_erfassen`** (entity of the bin: counter, template sensor or "Next collection"; optional date and extra collection), for example for an NFC tag at the bin.
+- Bins, collections and the calendar settings go along to the next contract and into the backup (the calendar address and the notify targets are only sent to administrators). New WebSocket commands `tariffy/abfall_einstellungen`, `abfall_save`, `abfall_abrufen`, `behaelter_save`, `behaelter_delete`, `behaelter_zaehler`, `leerung_save`, `leerung_delete`, `leerung_antwort`, `leerung_test`.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.44.0-beta.3] - 2026-11-29
 
 ### Added

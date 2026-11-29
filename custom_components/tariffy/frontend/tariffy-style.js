@@ -232,6 +232,19 @@ tr.sub td:first-child { padding-left: 32px; }
 .aussen-sec { grid-column: 1 / -1; }
 .aussen-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 18px; }
 .once-add { margin-top: 8px; }
+.once-add .btn { display: inline-flex; align-items: center; gap: 8px; margin: 0 6px 6px 0; }
+.ab-sec .once-row { gap: 8px; }
+.ab-open b { font-weight: 700; }
+.ab-row .ab-btns { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 2px; }
+.ab-row .ab-btns .icon-btn { grid-column: auto; grid-row: auto; }
+.ab-ico { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; color: var(--muted); }
+.ab-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.linkish { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--blue); cursor: pointer; text-decoration: underline; }
+.ab-checks { display: grid; gap: 2px; }
+.ab-checks .check { margin: 6px 0 0; }
+.ab-sub { font-size: 14px; margin: 14px 0 4px; }
+.ab-pairs .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+.ab-list { max-height: 220px; overflow: auto; }
 .badge ha-icon { --mdc-icon-size: 22px; width: 22px; height: 22px; display: block; }
 .icon-fld { display: flex; align-items: center; gap: 8px; }
 .icon-fld input { flex: 1; min-width: 0; }

@@ -1,0 +1,18 @@
+leerung_erfassen:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain:
+            - counter
+            - sensor
+    datum:
+      required: false
+      selector:
+        date:
+    sonderleerung:
+      required: false
+      default: false
+      selector:
+        boolean:

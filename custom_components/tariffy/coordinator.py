@@ -13,10 +13,12 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import loan
+from . import abfall as abfall_mod, abfallkalender, loan
 from .objekte import cached as objekte_cache
 from .const import (
     BASIS_FELDER,
+    CONF_ABFALL,
+    CONF_BEHAELTER,
     CONF_EFFEKTIVZINS,
     CONF_KREDIT_SUMME,
     CONF_LAUFZEIT_MONATE,
@@ -500,6 +502,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Brueche in der Summenreihe der Statistik beim letzten Update (siehe _verbrauch_delta)
         self._statistik_brueche = 0
         self._bruch_gemeldet = False
+        # Vertrag "Abfallgebuehren" mit Behaeltern: Termine, Nachfragen, Zaehler (leerungen.py; sonst None)
+        self.leerungen: Any = None
 
         async def _startup_refresh(_event: Any = None) -> None:
             """Refresh nach HA-Start, damit LTS-Daten verfügbar sind."""
@@ -529,6 +533,37 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         entry.async_on_unload(
             async_track_time_change(hass, _midnight_refresh, hour=0, minute=0, second=1)
         )
+
+    def _abfall_anzeige(
+        self,
+        data: dict[str, Any],
+        kosten: dict[str, Any] | None,
+        termine: list[tuple[date, str]],
+        heute: date,
+    ) -> dict[str, Any]:
+        """Was das Panel zu Behaeltern, Terminen und offenen Fragen zeigt. Ohne Adresse des Kalenders und ohne die
+        Benachrichtigungsziele (das Panel sieht jeder Benutzer; Administratoren holen sie mit tariffy/abfall_einstellungen)."""
+        cfg = abfall_mod.einstellungen(data)
+        speicher = abfallkalender.speicher_cached(self.hass)
+        info = speicher.info(self.entry.entry_id) if speicher is not None else {}
+        kommend = [(t, s) for t, s in termine if t >= heute]
+        return {
+            **(kosten or {"behaelter": [], "kosten_bisher": 0.0, "kosten_rest": 0.0, "kosten_jahr": 0.0}),
+            "quelle": "url" if cfg.get("url") else "kalender" if cfg.get("kalender") else None,
+            "kalender": cfg.get("kalender"),
+            "uhrzeit": abfall_mod.uhrzeit(data).strftime("%H:%M"),
+            "vortag": bool(cfg.get("vortag", True)),
+            "ziele_anzahl": len(cfg.get("ziele") or []),
+            "offen": [
+                {"datum": tag, "behaelter": ids}
+                for tag, ids in sorted(abfall_mod.offen(data, heute).items())
+            ],
+            "abgerufen": info.get("abgerufen"),
+            "fehler": info.get("fehler"),
+            "termine_anzahl": len(kommend),
+            "termine": [{"datum": t, "titel": s.strip()} for t, s in kommend[:12]],
+            "titel_gefunden": abfallkalender.titel_gefunden(termine),
+        }
 
     @property
     def _notification_id(self) -> str:
@@ -729,6 +764,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             # das eigene Icon gehoert zum Vertrag
             **({CONF_ICON: self.entry.data[CONF_ICON]} if self.entry.data.get(CONF_ICON) else {}),
+            # Behaelter, ihre Leerungen und der Abfallkalender gehoeren zum Vertrag; gezaehlt wird je Laufzeit ab Beginn
+            **{key: self.entry.data[key] for key in (CONF_ABFALL, CONF_BEHAELTER) if self.entry.data.get(key)},
             # die Erinnerung haengt an der Kuendigungsfrist: sie bleibt beim Wechsel erhalten
             **(
                 {CONF_KUENDIGUNGSFRIST: self.entry.data[CONF_KUENDIGUNGSFRIST]}
@@ -2165,7 +2202,25 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             warnung_aktiv and not data.get(CONF_ABSCHLAG_WARNUNG_BESTAETIGT)
         )
 
+        # ---- Abfall: Leerungen der Behaelter eines Vertrags "Abfallgebuehren" ----
+        # Die Jahresgebuehr bleibt die Pauschale des Vertrags; dazu kommen die Leerungen jeder Tonne mit dem Preis ihres
+        # Tages. Kosten bisher, Kosten im Jahr und Kosten ueber die Laufzeit enthalten sie, damit alle Summen stimmen.
+        abfall_daten: dict[str, Any] | None = None
+        if abfall_mod.moeglich(data):
+            termine = self.leerungen.termine() if self.leerungen is not None else []
+            if data.get(CONF_BEHAELTER):
+                abfall_daten = abfall_mod.kosten(data, termine, beginn, ende, heute)
+                if sparte not in METERED_SPARTEN:
+                    kosten_bisher = round((abschlag_bisher_gezahlt_wert or 0.0) + abfall_daten["kosten_bisher"], 2)
+                    if abschlagssumme is not None:
+                        abschlagssumme = round(abschlagssumme + abfall_daten["kosten_bisher"] + abfall_daten["kosten_rest"], 2)
+                    if kosten_jahr is not None:
+                        kosten_jahr = round(kosten_jahr + abfall_daten["kosten_jahr"], 2)
+            abfall_daten = self._abfall_anzeige(data, abfall_daten, termine, heute)
+
         return {
+            "abfall": abfall_daten,
+            "abfall_moeglich": abfall_mod.moeglich(data),
             "currency": currency,
             "gas_einheit": gas_einheit,
             "wasser_einheit": wasser_einheit,

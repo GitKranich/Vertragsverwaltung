@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.const import Platform
 
 DOMAIN = "tariffy"
-PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.SENSOR, Platform.BUTTON, Platform.CALENDAR]
 
 # Allgemeine Schlüssel
 CONF_SPARTE = "sparte"
@@ -119,6 +119,20 @@ HAUSKOSTENARTEN = [
     "winter_service",
     "caretaker",
 ]
+
+# Abfall: Behaelter und Leerungen eines Hauskosten-Vertrags (Art "waste"), siehe abfall.py, abfallkalender.py und
+# leerungen.py. Beides sind interne Schluessel (vom Panel gepflegt, nicht im Einrichtungsdialog):
+#   _abfall    {url, kalender, uhrzeit "HH:MM", vortag, ziele [notify-Dienste], offen {datum: [behaelter-ids]}}
+#   _behaelter [{id, name, art, groesse, titel [Suchbegriffe], preise {ab-datum: betrag}, sonder_preise {..},
+#               nachfragen, zaehler (counter.*), sensor (sensor.*), leerungen [datum], sonder [datum]}]
+# Bewusst flach (hoechstens drei Ebenen tief), damit sie in eine Sicherung passen (backup.MAX_DEPTH).
+HAUSKOSTENART_ABFALL = "waste"
+CONF_ABFALL = "_abfall"
+CONF_BEHAELTER = "_behaelter"
+BEHAELTER_MAX = 10
+LEERUNGEN_MAX = 200  # je Behaelter und Art; aeltere fallen heraus (Sicherung: hoechstens 200 Eintraege je Liste)
+ABFALL_ZIELE_MAX = 8
+ABFALL_ARTEN = ("rest", "bio", "papier", "gelb", "glas", "other")
 
 # Versicherung (nur Sparte "insurance"): Art der Versicherung und, fuer eine
 # Kfz-Versicherung, Kennzeichen, Kilometerstand bei Vertragsbeginn und die

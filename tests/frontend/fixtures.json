@@ -1,6 +1,8 @@
 {
   "contracts": [
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 40.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": 127.66,
@@ -178,6 +180,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 140.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": -179.27,
@@ -296,6 +300,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 28.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": 25.33,
@@ -423,6 +429,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 55.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": 118.25,
@@ -541,6 +549,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 39.99,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": null,
@@ -659,6 +669,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 19.99,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": null,
@@ -784,6 +796,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": 35.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": null,
@@ -934,6 +948,8 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": null,
+      "abfall_moeglich": false,
       "abschlag": null,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": null,
@@ -1052,6 +1068,136 @@
       "zahlweise": "monthly"
     },
     {
+      "abfall": {
+        "abgerufen": null,
+        "behaelter": [
+          {
+            "art": "rest",
+            "groesse": 120,
+            "id": "rest120",
+            "kosten_bisher": 31.25,
+            "kosten_jahr": 59.41,
+            "leerungen_bisher": 5,
+            "leerungen_jahr": 5,
+            "letzte": [
+              "2026-06-16",
+              "2026-05-05",
+              "2026-03-24",
+              "2026-02-10",
+              "2026-01-13"
+            ],
+            "letzte_sonder": [],
+            "nachfragen": true,
+            "naechste_leerung": null,
+            "name": "Restmüll 120 l",
+            "preis": 6.25,
+            "preise": {
+              "2026-01-01": 6.25
+            },
+            "prognose_laufzeit": 59.41,
+            "quote": 1.0,
+            "sensor": null,
+            "sonder_bisher": 0,
+            "sonder_preis": null,
+            "sonder_preise": {},
+            "termine_kommend": [],
+            "termine_vergangen": 0,
+            "titel": [
+              "Restmüll"
+            ],
+            "zaehler": "counter.leerungen_restmull_120_l"
+          },
+          {
+            "art": "bio",
+            "groesse": 120,
+            "id": "bio120",
+            "kosten_bisher": 12.6,
+            "kosten_jahr": 23.95,
+            "leerungen_bisher": 6,
+            "leerungen_jahr": 6,
+            "letzte": [
+              "2026-07-07",
+              "2026-06-23",
+              "2026-06-02",
+              "2026-05-12",
+              "2026-04-21",
+              "2026-04-14"
+            ],
+            "letzte_sonder": [],
+            "nachfragen": true,
+            "naechste_leerung": null,
+            "name": "Bio 120 l",
+            "preis": 2.1,
+            "preise": {
+              "2026-01-01": 2.1
+            },
+            "prognose_laufzeit": 23.95,
+            "quote": 1.0,
+            "sensor": null,
+            "sonder_bisher": 0,
+            "sonder_preis": 65.32,
+            "sonder_preise": {
+              "2026-01-01": 65.32
+            },
+            "termine_kommend": [],
+            "termine_vergangen": 0,
+            "titel": [
+              "Bioabfall",
+              "Biomüll"
+            ],
+            "zaehler": null
+          },
+          {
+            "art": "papier",
+            "groesse": 240,
+            "id": "papier240",
+            "kosten_bisher": 0,
+            "kosten_jahr": 0.0,
+            "leerungen_bisher": 0,
+            "leerungen_jahr": 0,
+            "letzte": [],
+            "letzte_sonder": [],
+            "nachfragen": false,
+            "naechste_leerung": null,
+            "name": "Papier 240 l",
+            "preis": null,
+            "preise": {},
+            "prognose_laufzeit": 0.0,
+            "quote": 1.0,
+            "sensor": null,
+            "sonder_bisher": 0,
+            "sonder_preis": null,
+            "sonder_preise": {},
+            "termine_kommend": [],
+            "termine_vergangen": 0,
+            "titel": [
+              "Papier"
+            ],
+            "zaehler": null
+          }
+        ],
+        "fehler": null,
+        "kalender": null,
+        "kosten_bisher": 43.85,
+        "kosten_jahr": 83.36,
+        "kosten_rest": 39.51,
+        "offen": [
+          {
+            "behaelter": [
+              "rest120"
+            ],
+            "datum": "2026-07-14"
+          }
+        ],
+        "quelle": null,
+        "termine": [],
+        "termine_anzahl": 0,
+        "titel_gefunden": [],
+        "uhrzeit": "18:00",
+        "vortag": true,
+        "ziele_anzahl": 1
+      },
+      "abfall_moeglich": true,
       "abschlag": 31.0,
       "abschlag_aenderung": null,
       "abschlag_anpassung_empfohlen": null,
@@ -1097,14 +1243,14 @@
       "hauskostenart": "waste",
       "historie": [],
       "icon": null,
-      "jahreskosten": 372.0,
+      "jahreskosten": 455.36,
       "km_pro_jahr": null,
       "km_start": null,
-      "kosten_bisher": null,
-      "kosten_gesamt": 279.0,
+      "kosten_bisher": 322.85,
+      "kosten_gesamt": 322.85,
       "kosten_gesamt_vollstaendig": true,
       "kosten_ht_bisher": null,
-      "kosten_jahr": 372.0,
+      "kosten_jahr": 455.36,
       "kosten_nt_bisher": null,
       "kredit_effektivzins": null,
       "kredit_erste_zahlung": null,

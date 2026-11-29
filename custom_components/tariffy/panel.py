@@ -124,6 +124,9 @@ CONTRACT_FIELDS = (
     "preis_basis",
     "preisaenderung_moeglich",
     "aussenzaehler",
+    # Vertrag "Abfallgebuehren": Behaelter, Leerungen, Termine, offene Fragen (ohne Kalender-Adresse und Ziele)
+    "abfall",
+    "abfall_moeglich",
     "laufzeit_monate",
     "kredit_summe",
     "kredit_sollzins",

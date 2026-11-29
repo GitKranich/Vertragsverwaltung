@@ -167,14 +167,28 @@ export default ({ h, svg, isNum, METERED, GRID, CHART_COLORS }) => class {
 
     // flat-rate contracts: no consumption, so the cost so far is what was due, and the term.
     // Cost so far (2nd column) and instalment (5th column) sit exactly below those of the table above.
-    const flatRows = flat.map((c) => h("tr", {},
-      name(c),
-      cell(this._t("colCost"), this._money(this._costSoFar(c), c.currency, { digits: 2 })),
-      cell(this._t("remaining"), isNum(c.restlaufzeit) ? this._t("daysLeft", { n: c.restlaufzeit }) : "–"),
-      cell(this._t("contractEnd"), c.ende ? this._date(c.ende) : this._t("noEnd")),
-      h("td", { "data-label": this._t("colInstalment") }, this._money(c.abschlag, c.currency, { digits: 2 }),
-        isNum(c.abschlag_jahr) ? h("span", { class: "t2", text: this._t("perYearShort", { v: this._money(c.abschlag_jahr, c.currency) }) }) : null),
-      h("td", { class: "empty" })));
+    const flatRows = [];
+    for (const c of flat) {
+      flatRows.push(h("tr", {},
+        name(c),
+        cell(this._t("colCost"), this._money(this._costSoFar(c), c.currency, { digits: 2 })),
+        cell(this._t("remaining"), isNum(c.restlaufzeit) ? this._t("daysLeft", { n: c.restlaufzeit }) : "–"),
+        cell(this._t("contractEnd"), c.ende ? this._date(c.ende) : this._t("noEnd")),
+        h("td", { "data-label": this._t("colInstalment") }, this._money(c.abschlag, c.currency, { digits: 2 }),
+          isNum(c.abschlag_jahr) ? h("span", { class: "t2", text: this._t("perYearShort", { v: this._money(c.abschlag_jahr, c.currency) }) }) : null),
+        h("td", { class: "empty" })));
+      // waste fees: the annual fee and every bin with its collections (the cost so far above contains them)
+      const bins = ((c.abfall && c.abfall.behaelter) || []).filter((b) => b.leerungen_bisher || b.sonder_bisher || isNum(b.preis));
+      if (bins.length) {
+        flatRows.push(h("tr", { class: "sub" }, h("td", { text: this._t("abAnnualFee") }),
+          cell(this._t("colCost"), this._money(c.abschlag_bisher_gezahlt, c.currency, { digits: 2 }))));
+        for (const b of bins) {
+          const n = this._t(b.leerungen_bisher === 1 ? "abCollection" : "abCollections", { n: String(b.leerungen_bisher) });
+          flatRows.push(h("tr", { class: "sub" }, h("td", { text: `${b.name} · ${n}${b.sonder_bisher ? ` + ${this._t("abExtraN", { n: String(b.sonder_bisher) })}` : ""}` }),
+            cell(this._t("colCost"), this._money(b.kosten_bisher, c.currency, { digits: 2 }))));
+        }
+      }
+    }
     flatRows.push(h("tr", { class: "total" },
       h("td", { text: this._t("total") }),
       cell(this._t("colCost"), money(sumCost(flat))),

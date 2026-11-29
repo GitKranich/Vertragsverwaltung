@@ -87,6 +87,18 @@ Ein Strom-, Gas- oder Wasservertrag ohne Verbrauchssensor hat im Tab **Verträge
 
 Die Helfer gehören zu Home Assistant (Einstellungen → Helfer): Sie und ihre Statistik bleiben, wenn der Vertrag gelöscht oder Tariffy entfernt wird, und ein Folgevertrag nutzt denselben Zähler weiter. Ältere Ablesungen holst du danach mit **Verlauf importieren** nach. Für Strom mit Zweitarif (HT/NT) gibt es den Button nicht.
 
+## Behälter und Leerungen (Abfallgebühren)
+
+Bei einem Hauskosten-Vertrag der Art **Abfallgebühren** zeigen die Details im Reiter **Verträge** den Block **Behälter und Leerungen**. Die Jahresgebühr bleibt der Betrag des Vertrags; dazu kommen die Leerungen jeder Tonne.
+
+1. **Kalender und Benachrichtigung** (Stift neben „Abfallkalender“): den Link des Abfallkalenders einfügen (bei der AVL Ludwigsburg: Adresse wählen, auf „URL ANZEIGEN“ klicken, den Link kopieren; `webcal://` geht auch) oder eine Kalender-Entität wählen. Dazu die Uhrzeit der Nachfrage (am Vortag oder am Abholtag) und die Geräte, die gefragt werden. Tariffy holt die Termine einmal am Tag; **Termine jetzt abrufen** holt sie sofort.
+2. **Behälter hinzufügen**: Name, Art, Größe, der **Titel im Kalender** (die Liste schlägt die gefundenen Titel vor) und die **Gebühr je Leerung**, bei Bedarf mit einer neuen Gebühr ab einem Datum. Für Bio gibt es zusätzlich die Gebühr je Sonderleerung. Bei Papier, Gelber Tonne und Glas bleibt die Gebühr leer und die Nachfrage meist aus.
+3. **Zähler anlegen** beim Behälter legt einen Zähler-Helfer und einen Template-Sensor mit Statistik an. Beide sind echte Helfer von Home Assistant und bleiben auch ohne Tariffy.
+
+Zur eingestellten Uhrzeit fragt Tariffy auf allen gewählten Geräten, ob die Tonne rausgestellt wurde. Auf Handys mit der Companion-App gibt es Knöpfe; sobald ein Gerät antwortet, verschwindet die Nachricht auf allen anderen. Jede bestätigte Leerung erhöht den Zähler des Behälters und zählt mit der Gebühr ihres Tages in den Kosten. Nicht beantwortete Fragen stehen im Block unter **Beantworten**; mit dem Zählersymbol beim Behälter lassen sich Leerungen nachtragen oder löschen. **Nachfrage jetzt senden** schickt die Frage zum nächsten Abholtag sofort, zum Ausprobieren.
+
+Der Dienst `tariffy.leerung_erfassen` trägt eine Leerung aus einer Automation ein (zum Beispiel mit einem NFC-Tag an der Tonne). Dazu gibt es je Vertrag den Kalender „Abfallkalender“ und je Behälter den Sensor „Nächste Leerung“.
+
 ## Pauschalvertrag verlängern
 
 Bei Verträgen ohne Verbrauch (Versicherung, Internet, Mobilfunk, Streaming, Sonstiges), die ein **Vertragsende** haben, steht in jeder Zeile des Tabs **Verträge** ein Symbol **Vertrag verlängern** (zwei Pfeile im Kreis, nur Administratoren). Der Dialog schlägt vor: Beginn am Tag nach dem bisherigen Ende, neues Ende ein Jahr später, Zahlweise und Betrag wie bisher. Du trägst zum Beispiel den neuen Beitrag ein, und der Dialog zeigt sofort, um wie viel Prozent der Vertrag teurer oder günstiger wird (verglichen pro Monat). Mit **Verlängern** passiert Folgendes:

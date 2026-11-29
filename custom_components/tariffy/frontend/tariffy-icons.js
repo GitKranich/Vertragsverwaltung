@@ -45,6 +45,14 @@ export const ICONS = {
     ["path", { d: "M6 10v9.500h12V10" }],
     ["path", { d: "M10 19.500v-5h4v5" }],
   ],
+  close: [["path", { d: "M6 6l12 12M18 6 6 18" }]],
+  // the bins of a contract "Abfallgebühren" (a wheelie bin; bio with a leaf, paper with lines, ...)
+  waste_rest: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }], ["path", { d: "M10 11v5M14 11v5" }]],
+  waste_bio: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }], ["path", { d: "M10 16c0-3 2-4.500 4.500-4.500 0 3-2 4.500-4.500 4.500zM10 16l2.500-2.500" }]],
+  waste_papier: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }], ["path", { d: "M10 11h4M10 14h4M10 17h3" }]],
+  waste_gelb: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }], ["path", { d: "M10 12.500l2-2 2 2M12 10.500v6" }]],
+  waste_glas: [["path", { d: "M10 3h4v4l1.500 2.500V20a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V9.500L10 7z" }], ["path", { d: "M8.500 13h7" }]],
+  waste_other: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }]],
   other: [
     ["circle", { cx: "6", cy: "12", r: "1.600", fill: "currentColor" }],
     ["circle", { cx: "12", cy: "12", r: "1.600", fill: "currentColor" }],

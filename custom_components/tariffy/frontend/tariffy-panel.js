@@ -20,7 +20,7 @@ let STYLE;
  * still waiting for its parts defines it too late. The parts arrive a moment later and the panel draws itself then. */
 /* The tabs and dialogs are modules of their own (tariffy-overview.js, tariffy-costs.js, ...). Each one returns a class
  * whose methods are copied onto the panel once everything has arrived, so they are written exactly as in the class. */
-const MIXINS = ["overview", "flow", "backup", "contract", "meter", "docs", "history", "costs", "contracts", "objekte"];
+const MIXINS = ["overview", "flow", "backup", "contract", "meter", "docs", "history", "costs", "contracts", "objekte", "abfall"];
 const PARTS = Promise.all([
   import(`./tariffy-i18n.js${VERSION}`),
   import(`./tariffy-icons.js${VERSION}`),

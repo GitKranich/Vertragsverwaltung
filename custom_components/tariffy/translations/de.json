@@ -943,6 +943,9 @@
       },
       "kredit_zinsen_bisher": {
         "name": "Zinsen bisher"
+      },
+      "naechste_leerung": {
+        "name": "Nächste Leerung {name}"
       }
     },
     "button": {
@@ -955,6 +958,36 @@
       "abschlag_warnung_bestaetigen": {
         "name": "Abschlag-Warnung bestätigen"
       }
+    },
+    "calendar": {
+      "abfallkalender": {
+        "name": "Abfallkalender"
+      }
+    }
+  },
+  "services": {
+    "leerung_erfassen": {
+      "name": "Leerung erfassen",
+      "description": "Trägt ein, dass ein Abfallbehälter geleert wurde (zum Beispiel mit einem NFC-Tag an der Tonne). Dieselbe Leerung zählt nur einmal; der Zähler-Helfer des Behälters steigt um eins, eine offene Nachfrage zu diesem Tag ist beantwortet.",
+      "fields": {
+        "entity_id": {
+          "name": "Behälter",
+          "description": "Eine Entität des Behälters: sein Zähler-Helfer, sein Template-Sensor oder der Sensor „Nächste Leerung“."
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Tag der Leerung (ohne Angabe: heute)."
+        },
+        "sonderleerung": {
+          "name": "Sonderleerung",
+          "description": "Eine extra bestellte Leerung (wird mit der Gebühr für Sonderleerungen berechnet)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "kein_behaelter": {
+      "message": "{entity_id} ist kein Abfallbehälter eines Tariffy-Vertrags."
     }
   }
 }

@@ -691,6 +691,11 @@ async def async_setup_entry(
     async_add_entities(
         VertragSensor(coordinator, entry, desc) for desc in SENSOREN if _passend(desc)
     )
+    # Vertrag "Abfallgebuehren": je Behaelter die naechste Leerung (neue Behaelter laden den Vertrag neu)
+    async_add_entities(
+        LeerungSensor(coordinator, entry, b["id"])
+        for b in ((coordinator.data or {}).get("abfall") or {}).get("behaelter") or []
+    )
 
 
 class VertragSensor(CoordinatorEntity[TariffyCoordinator], SensorEntity):
@@ -776,3 +781,60 @@ class VertragSensor(CoordinatorEntity[TariffyCoordinator], SensorEntity):
         if name:
             attrs["objekt"] = name
         return attrs or None
+
+
+class LeerungSensor(CoordinatorEntity[TariffyCoordinator], SensorEntity):
+    """Naechste Leerung eines Behaelters (Datum), mit Leerungen und Kosten als Attributen."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = SensorDeviceClass.DATE
+    _attr_translation_key = "naechste_leerung"
+
+    def __init__(self, coordinator: TariffyCoordinator, entry: "TariffyConfigEntry", bid: str) -> None:
+        super().__init__(coordinator)
+        self._bid = bid
+        self._attr_unique_id = f"{entry.entry_id}_leerung_{bid}"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)}, name=entry.title)
+        eintrag = self._eintrag() or {}
+        self._attr_translation_placeholders = {"name": str(eintrag.get("name") or bid)}
+
+    def _eintrag(self) -> dict[str, Any] | None:
+        liste = ((self.coordinator.data or {}).get("abfall") or {}).get("behaelter") or []
+        return next((b for b in liste if b.get("id") == self._bid), None)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._eintrag() is not None
+
+    @property
+    def icon(self) -> str:
+        art = (self._eintrag() or {}).get("art")
+        return {
+            "rest": "mdi:trash-can", "bio": "mdi:leaf", "papier": "mdi:newspaper-variant-outline",
+            "gelb": "mdi:recycle", "glas": "mdi:bottle-wine-outline",
+        }.get(str(art), "mdi:delete-variant")
+
+    @property
+    def native_value(self) -> date | None:
+        return (self._eintrag() or {}).get("naechste_leerung")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        b = self._eintrag()
+        if b is None:
+            return None
+        return {
+            "behaelter": b.get("name"),
+            "art": b.get("art"),
+            "groesse": b.get("groesse"),
+            "leerungen_laufzeit": b.get("leerungen_bisher"),
+            "leerungen_jahr": b.get("leerungen_jahr"),
+            "sonderleerungen_laufzeit": b.get("sonder_bisher"),
+            "kosten_laufzeit": b.get("kosten_bisher"),
+            "gebuehr_je_leerung": b.get("preis"),
+            "quote": b.get("quote"),
+            "prognose_laufzeit": b.get("prognose_laufzeit"),
+            "kosten_naechste_12_monate": b.get("kosten_jahr"),
+            "termine": [t.isoformat() if isinstance(t, date) else t for t in b.get("termine_kommend") or []],
+            "zaehler": b.get("zaehler"),
+        }

@@ -32,6 +32,9 @@ TO_REDACT = {
     CONF_MARKTLOKATION,
     CONF_NOTIFY_TARGET,
     CONF_ZAEHLERNUMMER,
+    # Abfallkalender: die Adresse enthaelt die Standort-ID (Anschrift), die Ziele nennen die Geraete
+    "url",
+    "ziele",
     CONF_ZAEHLERNUMMER_NT,
 }
 

@@ -7,6 +7,20 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.4] - 2026-11-29
+
+### Hinzugefügt
+
+- **Abfallbehälter und Leerungen** in einem Hauskosten-Vertrag der Art **Abfallgebühren**: Die Jahresgebühr bleibt die Pauschale des Vertrags; jeder Behälter (Restmüll, Bio, Papier, Gelbe Tonne, Glas) bekommt eine **Gebühr je Leerung** mit Preisänderung ab einem Datum, optional eine **Gebühr je Sonderleerung** und einen eigenen **Zähler-Helfer**. Alles im Panel (Reiter Verträge → Details des Vertrags → „Behälter und Leerungen“, Administratoren).
+- **Abholtermine direkt in Tariffy:** der Link eines iCalendar-Abos (zum Beispiel „URL ANZEIGEN“ der AVL Ludwigsburg; `webcal://` wird zu `https://`) oder eine Kalender-Entität von Home Assistant. Tariffy holt die Termine einmal am Tag nachts, speichert sie in `.storage/tariffy.abfall` (ist die Quelle nicht erreichbar, gelten die letzten Termine weiter; nach drei Tagen kommt eine Meldung) und zeigt die gefundenen Titel, sodass ein Behälter über seinen Titel zugeordnet wird. Titel werden ohne Groß-/Kleinschreibung und Leerzeichen und mit ü = ue verglichen (die AVL schreibt `Restmuellbehaelter `). Waste Collection Schedule ist nicht nötig.
+- **Nachfrage mit Knöpfen an mehrere Geräte:** Zu einer einstellbaren Uhrzeit (Standard 18:00, am Vortag oder am Abholtag) fragt Tariffy nach den Behältern des Abholtags. Mehrere Benachrichtigungsziele sind möglich; Handys mit der Companion-App (`notify.mobile_app_…`) bekommen Knöpfe (ein Behälter: „✓“ / „Nicht rausgestellt“; zwei: „Beide“, „Nur A“, „Nur B“; mehr: „Alle“, „Keine“, „Auswahl…“). Alle Geräte bekommen denselben `tag`: Sobald eines antwortet (Knopf, Panel oder Dienst), schickt Tariffy an alle `clear_notification`, die Nachfrage verschwindet überall. Unbeantwortete Fragen bleiben 14 Tage im Panel unter „noch nicht beantwortet“. Ohne erreichbares Ziel kommt die Frage als Meldung in Home Assistant.
+- **Zähler-Helfer je Behälter:** „Zähler anlegen“ legt einen echten `counter`-Helfer und einen Template-Sensor mit `total_increasing` (Einheit „Leerungen“) und Langzeitstatistik an, wie „Zähler anlegen“ bei Zählern. Jede Leerung erhöht den Zähler, eine gelöschte senkt ihn; dieselbe Leerung zählt nur einmal. Helfer und Statistik bleiben, wenn Vertrag oder Tariffy entfernt werden.
+- **Kosten:** Jede Leerung zählt mit der Gebühr ihres Tages. Kosten bisher, Kosten im Jahr und Kosten über die Laufzeit enthalten die Leerungen; die Prognose nimmt die restlichen Termine mal dem Anteil der Termine, an denen die Tonne bisher draußen stand. Der Reiter Kosten zeigt Jahresgebühr und jeden Behälter unter dem Vertrag.
+- Neue Entitäten eines Abfallvertrags: ein **Kalender** „Abfallkalender“ mit den Terminen und je Behälter ein Sensor **„Nächste Leerung <Behälter>“** (Datum, mit Leerungen, Kosten, Gebühr und den nächsten Terminen als Attribute).
+- Neuer Dienst **`tariffy.leerung_erfassen`** (Entität des Behälters: Zähler, Template-Sensor oder „Nächste Leerung“; optional Datum und Sonderleerung), zum Beispiel für einen NFC-Tag an der Tonne.
+- Behälter, Leerungen und Kalendereinstellungen gehen auf den Folgevertrag über und in die Sicherung (Kalender-Adresse und Benachrichtigungsziele bekommen nur Administratoren zu sehen). Neue WebSocket-Befehle `tariffy/abfall_einstellungen`, `abfall_save`, `abfall_abrufen`, `behaelter_save`, `behaelter_delete`, `behaelter_zaehler`, `leerung_save`, `leerung_delete`, `leerung_antwort`, `leerung_test`.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.44.0-beta.3] - 2026-11-29
 
 ### Hinzugefügt

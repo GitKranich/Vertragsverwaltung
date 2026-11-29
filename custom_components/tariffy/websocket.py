@@ -17,7 +17,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from . import ablesung, backup, dokumente, history, meter_import, objekte, zaehler
+from . import abfall, abfallkalender, ablesung, backup, dokumente, history, leerungen, meter_import, objekte, zaehler
 from .const import CONF_VERBRAUCH_SENSOR, CONF_ZAEHLERSTAND_EINGABE, DOMAIN
 from .panel import SIGNAL_CONTRACTS, async_notify, async_snapshot
 
@@ -751,6 +751,259 @@ async def ws_zaehler_anlegen(hass: HomeAssistant, connection, msg: dict[str, Any
     connection.send_result(msg["id"], result)
 
 
+# ------------------------------------------------------------------ Abfall: Behaelter und Leerungen
+ABFALL_VALUES = vol.Schema(
+    {
+        str: vol.Any(
+            None, str, int, float, bool,
+            [vol.Any(str, {str: vol.Any(None, str, int, float)})],
+            {str: vol.Any(None, str, int, float)},
+        )
+    }
+)
+
+
+def _abfall_fehler(connection, msg_id: int, err: Exception) -> None:
+    code = getattr(err, "code", "error")
+    connection.send_error(msg_id, code, code)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "tariffy/abfall_einstellungen", vol.Required("entry_id"): str}
+)
+@callback
+def ws_abfall_einstellungen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Adresse des Kalenders, Uhrzeit und Ziele zum Bearbeiten, dazu die vorhandenen notify-Dienste (Administratoren)."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    cfg = abfall.einstellungen(entry.data)
+    dienste = sorted(hass.services.async_services().get("notify", {}))
+    dienste.sort(key=lambda name: (not name.startswith("mobile_app_"), name))
+    connection.send_result(msg["id"], {
+        "url": cfg.get("url") or "",
+        "kalender": cfg.get("kalender") or "",
+        "uhrzeit": abfall.uhrzeit(entry.data).strftime("%H:%M"),
+        "vortag": bool(cfg.get("vortag", True)),
+        "ziele": list(cfg.get("ziele") or []),
+        "dienste": [name for name in dienste if name not in ("send_message", "persistent_notification")],
+    })
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "tariffy/abfall_save", vol.Required("entry_id"): str, vol.Required("values"): ABFALL_VALUES}
+)
+@websocket_api.async_response
+async def ws_abfall_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Speichert Quelle (Adresse oder Kalender-Entitaet), Uhrzeit und Ziele; der Vertrag laedt danach neu (Zeitplan,
+    Kalender), mit neuer Quelle holt er die Termine gleich."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        abfall.save_einstellungen(hass, entry, msg["values"])
+    except abfall.AbfallError as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "tariffy/abfall_abrufen", vol.Required("entry_id"): str}
+)
+@websocket_api.async_response
+async def ws_abfall_abrufen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Holt die Abholtermine jetzt; gibt Anzahl und die gefundenen Titel zurueck."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    planer = leerungen.planer_von(entry) if entry is not None else None
+    if planer is None or not abfall.hat_quelle(entry.data):
+        connection.send_error(msg["id"], "keine_quelle", "keine_quelle")
+        return
+    try:
+        result = await planer.async_abrufen()
+    except abfallkalender.KalenderFehler as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], panel_safe(result))
+
+
+def panel_safe(value: Any) -> Any:
+    from .panel import _json_safe  # noqa: PLC0415 - Hilfsfunktion des Panels
+
+    return _json_safe(value)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/behaelter_save",
+        vol.Required("entry_id"): str,
+        vol.Required("values"): ABFALL_VALUES,
+        vol.Optional("behaelter"): vol.Any(None, str),
+    }
+)
+@websocket_api.async_response
+async def ws_behaelter_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Legt einen Behaelter an oder aendert ihn; der Vertrag laedt neu (Sensor "Naechste Leerung", Zeitplan)."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        bid, _neu = abfall.save_behaelter(hass, entry, msg["values"], msg.get("behaelter"))
+    except abfall.AbfallError as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], {"behaelter": bid})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "tariffy/behaelter_delete", vol.Required("entry_id"): str, vol.Required("behaelter"): str}
+)
+@websocket_api.async_response
+async def ws_behaelter_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Entfernt einen Behaelter aus dem Vertrag (Zaehler-Helfer und Statistik bleiben in Home Assistant)."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        abfall.delete_behaelter(hass, entry, msg["behaelter"])
+    except abfall.AbfallError as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/behaelter_zaehler",
+        vol.Required("entry_id"): str,
+        vol.Required("behaelter"): str,
+        vol.Required("zaehler"): str,
+        vol.Required("name"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_behaelter_zaehler(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Legt zum (vom Panel angelegten) Zaehler-Helfer den Template-Sensor an und ordnet beide dem Behaelter zu."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        result = await zaehler.async_leerungszaehler_anlegen(hass, entry, msg["behaelter"], msg["zaehler"], msg["name"])
+    except (zaehler.ZaehlerFehler, abfall.AbfallError) as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], result)
+
+
+def _planer(hass: HomeAssistant, connection, msg: dict[str, Any]) -> leerungen.LeerungsPlaner | None:
+    entry = _loaded_entry(hass, msg["entry_id"])
+    planer = leerungen.planer_von(entry) if entry is not None else None
+    if planer is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+    return planer
+
+
+def _tag(value: str):
+    from datetime import date  # noqa: PLC0415
+
+    return date.fromisoformat(str(value)[:10])
+
+
+LEERUNG_SCHEMA = {
+    vol.Required("entry_id"): str,
+    vol.Required("behaelter"): str,
+    vol.Required("datum"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$")),
+    vol.Optional("sonder", default=False): bool,
+}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "tariffy/leerung_save", **LEERUNG_SCHEMA})
+@websocket_api.async_response
+async def ws_leerung_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Traegt eine Leerung (oder Sonderleerung) nach; der Zaehler steigt um eins."""
+    planer = _planer(hass, connection, msg)
+    if planer is None:
+        return
+    try:
+        neu = await planer.async_leerung(msg["behaelter"], _tag(msg["datum"]), sonder=msg["sonder"])
+    except (abfall.AbfallError, ValueError) as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], {"neu": neu})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "tariffy/leerung_delete", **LEERUNG_SCHEMA})
+@websocket_api.async_response
+async def ws_leerung_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Loescht eine falsch erfasste Leerung; der Zaehler sinkt um eins."""
+    planer = _planer(hass, connection, msg)
+    if planer is None:
+        return
+    try:
+        await planer.async_leerung_entfernen(msg["behaelter"], _tag(msg["datum"]), sonder=msg["sonder"])
+    except (abfall.AbfallError, ValueError) as err:
+        _abfall_fehler(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/leerung_antwort",
+        vol.Required("entry_id"): str,
+        vol.Required("datum"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$")),
+        vol.Required("behaelter"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_leerung_antwort(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Beantwortet eine offene Nachfrage im Panel: die rausgestellten Behaelter (leer: keiner). Die Nachricht
+    verschwindet auf allen Geraeten."""
+    planer = _planer(hass, connection, msg)
+    if planer is None:
+        return
+    eingetragen = await planer.async_antworten(_tag(msg["datum"]), list(msg["behaelter"]))
+    connection.send_result(msg["id"], {"eingetragen": eingetragen})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "tariffy/leerung_test", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_leerung_test(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Schickt die Nachfrage zum naechsten Abholtag jetzt (zum Ausprobieren der Ziele und Knoepfe)."""
+    planer = _planer(hass, connection, msg)
+    if planer is None:
+        return
+    from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+    heute = dt_util.now().date()
+    termine = sorted({t for t, _s in planer.termine() if t >= heute})
+    for tag in termine:
+        if abfall.behaelter_am(planer.entry.data, tag, planer.termine()):
+            ids = await planer.async_fragen(tag, erneut=True)
+            connection.send_result(msg["id"], {"datum": tag.isoformat(), "behaelter": ids})
+            return
+    connection.send_error(msg["id"], "kein_termin", "kein_termin")
+
+
 COMMANDS = (
     ws_contracts,
     ws_subscribe,
@@ -783,6 +1036,16 @@ COMMANDS = (
     ws_objekt_aktiv,
     ws_zaehler_vorschlag,
     ws_zaehler_anlegen,
+    ws_abfall_einstellungen,
+    ws_abfall_save,
+    ws_abfall_abrufen,
+    ws_behaelter_save,
+    ws_behaelter_delete,
+    ws_behaelter_zaehler,
+    ws_leerung_save,
+    ws_leerung_delete,
+    ws_leerung_antwort,
+    ws_leerung_test,
 )
 
 

@@ -943,6 +943,9 @@
       },
       "kredit_zinsen_bisher": {
         "name": "Interest paid so far"
+      },
+      "naechste_leerung": {
+        "name": "Next collection {name}"
       }
     },
     "button": {
@@ -955,6 +958,36 @@
       "abschlag_warnung_bestaetigen": {
         "name": "Confirm low-instalment warning"
       }
+    },
+    "calendar": {
+      "abfallkalender": {
+        "name": "Waste calendar"
+      }
+    }
+  },
+  "services": {
+    "leerung_erfassen": {
+      "name": "Record a collection",
+      "description": "Records that a waste bin was emptied (for example from an NFC tag at the bin). The same collection counts only once; the counter helper of the bin goes up by one and an open question for that day is answered.",
+      "fields": {
+        "entity_id": {
+          "name": "Bin",
+          "description": "An entity of the bin: its counter helper, its template sensor or the sensor \"Next collection\"."
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Day of the collection (default: today)."
+        },
+        "sonderleerung": {
+          "name": "Extra collection",
+          "description": "An extra collection ordered separately (charged with the extra collection fee)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "kein_behaelter": {
+      "message": "{entity_id} is not a waste bin of a Tariffy contract."
     }
   }
 }

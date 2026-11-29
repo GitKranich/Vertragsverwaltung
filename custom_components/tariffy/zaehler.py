@@ -162,3 +162,66 @@ async def async_zaehler_anlegen(hass: HomeAssistant, entry: ConfigEntry, eingabe
     )
     await hass.config_entries.async_reload(entry.entry_id)
     return {"sensor": sensor_id, "eingabe": eingabe_id}
+
+
+# ------------------------------------------------------------------ Leerungszaehler (Abfall)
+_LEERUNGEN_EINHEIT = {"de": "Leerungen", "en": "collections"}
+
+
+def _counter_entity(hass: HomeAssistant, zaehler: str) -> str:
+    """Entity-ID des Zaehler-Helfers: aus seiner Helfer-ID (Antwort von counter/create) oder direkt."""
+    if zaehler.startswith("counter."):
+        entity_id = zaehler
+    else:
+        entity_id = er.async_get(hass).async_get_entity_id("counter", "counter", zaehler)
+    if not entity_id or hass.states.get(entity_id) is None:
+        raise ZaehlerFehler("eingabe_fehlt")
+    return entity_id
+
+
+async def async_leerungszaehler_anlegen(
+    hass: HomeAssistant, entry: ConfigEntry, bid: str, zaehler: str, name: str
+) -> dict[str, str]:
+    """Zum (vom Panel angelegten) Zaehler-Helfer eines Behaelters den Template-Sensor mit `total_increasing` anlegen,
+    der die Langzeitstatistik der Leerungen haelt, und beide dem Behaelter zuordnen. Wie beim Zaehler eines
+    Verbrauchsvertrags sind es echte Helfer: sie und ihre Statistik bleiben, auch ohne Tariffy."""
+    from . import abfall  # noqa: PLC0415 - abfall.py braucht dieses Modul nicht, nur umgekehrt hier
+
+    if abfall.behaelter(entry.data, bid) is None:
+        raise ZaehlerFehler("not_found")
+    name = str(name or "").strip()
+    if not name or len(name) > MAX_NAME:
+        raise ZaehlerFehler("name")
+    counter_id = _counter_entity(hass, zaehler)
+    flow = hass.config_entries.flow
+    result = await flow.async_init("template", context={"source": SOURCE_USER})
+    if result["type"] is FlowResultType.MENU:
+        result = await flow.async_configure(result["flow_id"], {"next_step_id": "sensor"})
+    werte: dict[str, Any] = {
+        "name": name,
+        # ohne gueltigen Stand "unbekannt" (nie 0: das zaehlte Home Assistant als Zuruecksetzen)
+        "state": "{{ states('" + counter_id + "') | int(none) }}",
+        "unit_of_measurement": _LEERUNGEN_EINHEIT[_sprache(hass)],
+        "state_class": "total_increasing",
+    }
+    try:
+        result = await flow.async_configure(result["flow_id"], werte)
+    except Exception as err:  # noqa: BLE001 - jede Ablehnung der Template-Integration ist ein Fehler fuers Panel
+        _LOGGER.warning("Tariffy: Template-Sensor fuer Behaelter '%s' nicht angelegt: %s", name, err)
+        raise ZaehlerFehler("template") from err
+    if result["type"] is not FlowResultType.CREATE_ENTRY:
+        if result.get("flow_id") and result["type"] is FlowResultType.FORM:
+            flow.async_abort(result["flow_id"])
+        raise ZaehlerFehler("template")
+    sensor_id = next(
+        (
+            reg_entry.entity_id
+            for reg_entry in er.async_entries_for_config_entry(er.async_get(hass), result["result"].entry_id)
+            if reg_entry.domain == "sensor"
+        ),
+        None,
+    )
+    if sensor_id is None:
+        raise ZaehlerFehler("template")
+    abfall.zaehler_zuordnen(hass, entry, bid, counter_id, sensor_id)
+    return {"zaehler": counter_id, "sensor": sensor_id}

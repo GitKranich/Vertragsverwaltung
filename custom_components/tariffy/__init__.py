@@ -8,7 +8,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from . import objekte
+from . import leerungen, objekte
 from .backup import async_remember_deleted
 from .const import (
     CONF_SPARTE,
@@ -18,6 +18,7 @@ from .const import (
     SPARTEN_MIGRATION,
 )
 from .coordinator import TariffyCoordinator
+from . import services
 from .panel import (
     async_attach_entry,
     async_notify,
@@ -58,10 +59,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: TariffyConfigEntry) -> b
     # jeder Vertrag gehoert fest zu einem Objekt (alte Vertraege kommen hier ins Default-Objekt)
     await objekte.async_setup_entry(hass, entry)
     coordinator = TariffyCoordinator(hass, entry)
+    # Vertrag "Abfallgebuehren" mit Behaeltern: Termine, Nachfragen und Zaehler (vor der ersten Berechnung, die die
+    # gespeicherten Termine fuer die Prognose braucht)
+    await leerungen.async_setup_entry(hass, entry, coordinator)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    services.async_register(hass)
 
     # Sidebar panel. Best effort, never fails the setup of the contract.
     await async_setup_panel(hass)
@@ -85,5 +90,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ein geloeschter Vertrag hinterlaesst keine offenen Meldungen."""
     for prefix in (NOTIFY_ID_PREFIX, NOTIFY_ID_ABSCHLAG_PREFIX):
         persistent_notification.async_dismiss(hass, f"{prefix}{entry.entry_id}")
+    await leerungen.async_remove_entry(hass, entry)
     # 30 Tage lang zurueckholbar (Panel > Sicherung); das Loeschen scheitert daran nie
     await async_remember_deleted(hass, entry)
