@@ -7,6 +7,12 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.2] - 2026-11-29
+
+### Behoben
+
+- **Wechsel zum Folgevertrag** (Strom, Gas, Wasser): Die **Zählerstand-Eingabe** (Zahl-Helfer für „Zählerstand erfassen“) ging verloren; der Folgevertrag hatte zwar seinen Verbrauchssensor, aber kein „Zählerstand erfassen“ und kein „Verlauf importieren“ mehr. Sie bleibt jetzt erhalten, ebenso die **Prognose-Methode** und die **Abschlagswarnung** mit ihrer Schwelle. Bei schon gewechselten Verträgen den Zahl-Helfer unter „Vertrag bearbeiten“ wieder zuordnen.
+
 ## [1.44.0-beta.1] - 2026-11-29
 
 Übernommen aus dem Original (weskona/tariffy 1.33.1). **Bestehende Verträge laufen ohne jede Änderung weiter**; die Sensorwerte bleiben gleich, außer dem empfohlenen Abschlag, wenn du für die letzte Laufzeit einen eigenen Verbrauch eingetragen hast.

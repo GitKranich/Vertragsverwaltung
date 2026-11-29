@@ -734,6 +734,13 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_NOTIFY_TARGET: self.entry.data.get(CONF_NOTIFY_TARGET),
             # der Folgevertrag bleibt im selben Objekt
             **({CONF_OBJEKT: self.entry.data[CONF_OBJEKT]} if self.entry.data.get(CONF_OBJEKT) else {}),
+            # Zaehler und Einstellungen gehoeren zum Vertrag, nicht zur Laufzeit: Zaehlerstand-Eingabe
+            # (Zahl-Helfer fuer "Zaehlerstand erfassen"), Prognose-Methode und Abschlagswarnung
+            **{
+                key: self.entry.data[key]
+                for key in (CONF_ZAEHLERSTAND_EINGABE, CONF_PROGNOSE, CONF_ABSCHLAG_WARNUNG, CONF_ABSCHLAG_WARNUNG_SCHWELLE)
+                if self.entry.data.get(key) not in (None, "")
+            },
         }
         for feld in BASIS_FELDER:
             wert = nxt.get(NEXT_PREFIX + feld)

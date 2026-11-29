@@ -105,6 +105,19 @@ class TestZuordnung:
         assert entry.data["anbieter"] == "Neu"
         assert entry.data["objekt_id"] == zweit
 
+    async def test_the_next_contract_keeps_meter_and_settings(self, hass: HomeAssistant):
+        hass.states.async_set("input_number.zaehler_ablesung", "4940.06")
+        data = {**STROM, "zaehlerstand_eingabe": "input_number.zaehler_ablesung", "prognose": "durchschnitt",
+                "abschlag_warnung": True, "abschlag_warnung_schwelle": 30.0}
+        entry = await _add(hass, "Strom", data, NEXT)
+        entry.runtime_data._switch_now()  # noqa: SLF001
+        await hass.async_block_till_done()
+        assert entry.data["anbieter"] == "Neu"
+        assert entry.data["zaehlerstand_eingabe"] == "input_number.zaehler_ablesung"
+        assert entry.data["verbrauch_sensor"] == STROM["verbrauch_sensor"]
+        assert entry.data["prognose"] == "durchschnitt"
+        assert entry.data["abschlag_warnung"] is True and entry.data["abschlag_warnung_schwelle"] == 30.0
+
     async def test_titles_of_notifications_name_the_property_with_several(self, hass: HomeAssistant):
         entry = await _add(hass, "Strom")
         assert entry.runtime_data._titel() == "Strom"  # noqa: SLF001

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.2] - 2026-11-29
+
+### Fixed
+
+- **Switch to the next contract** (electricity, gas, water): the **meter reading input** (number helper for "Record meter reading") was lost, so the next contract had its consumption sensor but no "Record meter reading" and "Import history". It now stays, as do the **forecast method** and the **instalment warning** with its threshold. For contracts switched before, assign the number helper again under "Edit contract".
+
 ## [1.44.0-beta.1] - 2026-11-29
 
 Taken over from the original (weskona/tariffy 1.33.1). **Existing contracts keep working without any change**; the sensor values are the same, apart from the recommended instalment when you entered your own consumption for the last term.
