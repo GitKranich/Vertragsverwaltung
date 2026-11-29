@@ -7,6 +7,16 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-11-29
+
+Dieses Release fasst die Betas `1.43.0-beta.1` bis `1.43.0-beta.4` zusammen (die Änderung aus `beta.2` wurde in `beta.3` zurückgenommen und ist nicht enthalten). **Bestehende Verträge laufen ohne jede Änderung weiter**; mit nur einem Objekt sieht nichts anders aus, bis auf dessen Namen im Kopf des Panels.
+
+### Hinzugefügt
+
+- **Objekte** für Verträge mehrerer Häuser, Wohnungen oder Ferienwohnungen: jeder Vertrag gehört zu einem Objekt, das Panel zeigt jeweils ein Objekt (Umschalter im Kopf, Summen je Objekt) und öffnet mit dem **Standard-Objekt**. Administratoren legen Objekte an, benennen sie um, löschen sie, geben ihnen ein Icon und wählen das Standard-Objekt. Ab zwei Objekten fragt das Vertragsformular nach dem Objekt. Beim Update entsteht das Objekt „Zuhause“ mit allen bestehenden Verträgen. Sensoren haben das Attribut `objekt`; Benachrichtigungen nennen das Objekt, wenn es mehrere gibt; die Sicherung enthält die Objekte.
+- **Zähler aus dem Panel anlegen** für Strom-, Gas- oder Wasserverträge ohne Verbrauchssensor: ein Zahl-Helfer für die Ablesungen und ein Template-Sensor mit Langzeitstatistik, beides echte Home-Assistant-Helfer, dem Vertrag zugeordnet (nicht für HT/NT).
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.43.0-beta.4] - 2026-11-27
 
 ### Hinzugefügt

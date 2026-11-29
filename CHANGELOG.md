@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-11-29
+
+This release brings together the betas `1.43.0-beta.1` to `1.43.0-beta.4` (the change of `beta.2` was withdrawn in `beta.3` and is not part of it). **Existing contracts keep working without any change**; with only one property nothing looks different apart from its name in the head of the panel.
+
+### Added
+
+- **Properties ("Objekte")** for contracts of more than one house, flat or holiday home: every contract belongs to one property, the panel shows one property at a time (switcher in its head, totals per property) and opens with the **default property**. Administrators add, rename, delete properties, give them an icon and choose the default. From two properties on, the contract form asks for the property. On the update the property "Zuhause"/"Home" is created and gets all existing contracts. Sensors have the attribute `objekt`; notifications name the property when there are several; backups contain the properties.
+- **Create a meter from the panel** for an electricity, gas or water contract without a consumption sensor: a number helper for the readings and a template sensor with long-term statistics, both real Home Assistant helpers assigned to the contract (not for HT/NT).
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.43.0-beta.4] - 2026-11-27
 
 ### Added
