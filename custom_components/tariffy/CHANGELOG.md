@@ -7,6 +7,13 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.6] - 2026-11-29
+
+### Hinzugefügt
+
+- **Abfallgebühren mit Saldo und Prognose:** neues optionales Feld **Jahresgebühr laut Bescheid** unter „Kalender und Benachrichtigung“. Damit gilt der Betrag des Vertrags als das, was Du zahlst (Jahresgebühr plus Vorauszahlung auf die Leerungen, zum Beispiel 132,91 € + 160,75 € = 293,66 € im Jahr), und die Kosten sind Jahresgebühr plus Leerungen mit der Gebühr ihres Tages. Tariffy zeigt dann wie bei Strom und Gas, **was von der Vorauszahlung übrig ist** (Saldo bisher), und die **erwartete Nach- oder Rückzahlung zum Laufzeitende** (restliche Termine mal dem Anteil der Termine, an denen die Tonne draußen stand). Auf der Karte die Plakette „Guthaben“/„Nachzahlung“, im Block „Behälter und Leerungen“ und im Reiter Kosten unter dem Vertrag. Der Vertrag bekommt die Sensoren „Kosten bisher“ und „Guthaben/Nachzahlung bisher“; „Rückzahlung/Nachzahlung (Vertragsende)“ hat einen Wert. Eine Laufzeit vom 1. Januar bis 31. Dezember zählt für Jahresgebühr und Zahlungen als genau ein Jahr. Ohne das Feld bleibt alles wie bisher.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.44.0-beta.5] - 2026-11-29
 
 ### Behoben

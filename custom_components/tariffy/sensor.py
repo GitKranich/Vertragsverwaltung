@@ -665,8 +665,10 @@ async def async_setup_entry(
     hat_aussen = bool(coordinator.data.get("aussenzaehler"))
     ist_kredit = sparte == SPARTE_LOAN
 
+    abfall_saldo = bool(coordinator.data.get("abfall_saldo"))
+
     def _passend(desc: VertragSensorDescription) -> bool:
-        if desc.energie_only and not ist_energie:
+        if desc.energie_only and not ist_energie and not (abfall_saldo and desc.key in ("kosten_bisher", "guthaben_bisher")):
             return False
         if desc.gas_only and not ist_gas:
             return False

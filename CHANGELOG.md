@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.6] - 2026-11-29
+
+### Added
+
+- **Waste fees with balance and forecast:** new optional field **Annual fee per notice** in "Calendar and notification". With it, the amount of the contract counts as what you pay (annual fee plus prepayment for the collections, for example 132.91 € + 160.75 € = 293.66 € a year) and the cost is the annual fee plus the collections with the fee of their day. Tariffy then shows, as for electricity and gas, **what is left of the prepayment** (balance so far) and the **expected additional payment or refund at the end of the term** (the remaining dates times the share of dates the bin was put out). On the card the badge "Credit"/"Balance due", in the block "Bins and collections" and in the costs tab below the contract. The contract gets the sensors "Cost so far" and "Balance so far"; "Refund/balance due (contract end)" has a value. A term of 1 January to 31 December counts as exactly one year for the annual fee and the payments. Without the field everything stays as before.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.44.0-beta.5] - 2026-11-29
 
 ### Fixed

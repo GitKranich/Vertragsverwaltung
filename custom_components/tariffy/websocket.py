@@ -788,6 +788,7 @@ def ws_abfall_einstellungen(hass: HomeAssistant, connection, msg: dict[str, Any]
         "uhrzeit": abfall.uhrzeit(entry.data).strftime("%H:%M"),
         "vortag": bool(cfg.get("vortag", True)),
         "ziele": list(cfg.get("ziele") or []),
+        "jahresgebuehr": abfall.jahresgebuehr(entry.data),
         "dienste": [name for name in dienste if name not in ("send_message", "persistent_notification")],
     })
 

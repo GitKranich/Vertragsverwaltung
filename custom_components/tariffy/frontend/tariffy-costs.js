@@ -180,12 +180,22 @@ export default ({ h, svg, isNum, METERED, GRID, CHART_COLORS }) => class {
       // waste fees: the annual fee and every bin with its collections (the cost so far above contains them)
       const bins = ((c.abfall && c.abfall.behaelter) || []).filter((b) => b.leerungen_bisher || b.sonder_bisher || isNum(b.preis));
       if (bins.length) {
+        const fee = isNum(this._costSoFar(c)) ? this._costSoFar(c) - (c.abfall.kosten_bisher || 0) : null;
         flatRows.push(h("tr", { class: "sub" }, h("td", { text: this._t("abAnnualFee") }),
-          cell(this._t("colCost"), this._money(c.abschlag_bisher_gezahlt, c.currency, { digits: 2 }))));
+          cell(this._t("colCost"), this._money(fee, c.currency, { digits: 2 }))));
         for (const b of bins) {
           const n = this._t(b.leerungen_bisher === 1 ? "abCollection" : "abCollections", { n: String(b.leerungen_bisher) });
           flatRows.push(h("tr", { class: "sub" }, h("td", { text: `${b.name} · ${n}${b.sonder_bisher ? ` + ${this._t("abExtraN", { n: String(b.sonder_bisher) })}` : ""}` }),
             cell(this._t("colCost"), this._money(b.kosten_bisher, c.currency, { digits: 2 }))));
+        }
+      }
+      // waste fees with the annual fee of the notice: balance of the prepayment and the expected settlement
+      if (c.abfall && isNum(c.abfall.jahresgebuehr) && isNum(c.guthaben_bisher)) {
+        flatRows.push(h("tr", { class: "sub" }, h("td", { text: this._t("abLeft") }),
+          cell(this._t("colBalance"), this._money(c.guthaben_bisher, c.currency, { sign: true, digits: 2 }), tone(c.guthaben_bisher))));
+        if (isNum(c.prognose_real)) {
+          flatRows.push(h("tr", { class: "sub" }, h("td", { text: this._t("abSettlement") }),
+            cell(this._t("colForecast"), this._money(c.prognose_real, c.currency, { sign: true, digits: 2 }), tone(c.prognose_real))));
         }
       }
     }

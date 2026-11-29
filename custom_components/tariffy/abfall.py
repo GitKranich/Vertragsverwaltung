@@ -120,6 +120,15 @@ def abholtag(data: dict[str, Any], heute: date) -> date:
     return heute + timedelta(days=1) if einstellungen(data).get("vortag", True) else heute
 
 
+def jahresgebuehr(data: dict[str, Any]) -> float | None:
+    """Die Jahresgebuehr laut Bescheid (ohne Leerungen); gesetzt, rechnet der Vertrag mit Saldo und Prognose."""
+    wert = einstellungen(data).get("jahresgebuehr")
+    try:
+        return float(wert) if wert not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
 def hat_quelle(data: dict[str, Any]) -> bool:
     abfall = einstellungen(data)
     return bool(abfall.get("url") or abfall.get("kalender"))
@@ -168,6 +177,7 @@ def save_einstellungen(hass: HomeAssistant, entry: ConfigEntry, values: dict[str
             ziele.append(ziel)
     if len(ziele) > ABFALL_ZIELE_MAX:
         raise AbfallError("too_many")
+    gebuehr = _betrag(values.get("jahresgebuehr"), "invalid_jahresgebuehr")
     neu = {
         **alt,
         "url": url,
@@ -175,8 +185,13 @@ def save_einstellungen(hass: HomeAssistant, entry: ConfigEntry, values: dict[str
         "uhrzeit": zeit,
         "vortag": bool(values.get("vortag", True)),
         "ziele": ziele,
+        "jahresgebuehr": gebuehr,
     }
     neu = {k: v for k, v in neu.items() if v not in (None, "", [])} | {"vortag": neu["vortag"]}
+    if "jahresgebuehr" not in values:  # ein aelteres Panel schickt sie nicht mit: dann bleibt sie
+        neu.pop("jahresgebuehr", None)
+        if alt.get("jahresgebuehr") is not None:
+            neu["jahresgebuehr"] = alt["jahresgebuehr"]
     hass.config_entries.async_update_entry(entry, data={**data, CONF_ABFALL: neu})
     return (alt.get("url"), alt.get("kalender")) != (url, kalender)
 

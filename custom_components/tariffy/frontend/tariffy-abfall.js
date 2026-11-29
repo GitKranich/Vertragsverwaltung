@@ -54,11 +54,21 @@ export default ({ h, icon, isNum, I18N }) => class {
     const total = bins.length ? h("div", { class: "row" },
       h("span", { text: this._t("abTotal") }),
       h("span", { text: `${money(a.kosten_bisher)} · ${this._t("abNextYear", { v: money(a.kosten_jahr) })}` })) : null;
+    // with the annual fee of the notice: what is left of the prepayment, and the expected settlement at the end of the term
+    const tone = (v) => (v < 0 ? "red-t" : v > 0 ? "green-t" : "");
+    const balance = isNum(a.jahresgebuehr) && isNum(c.guthaben_bisher) ? [
+      h("div", { class: "row" }, h("span", { text: this._t("abAnnualFee") }),
+        h("span", { text: `${money(a.jahresgebuehr)}${isNum(c.abschlag_jahr) ? ` · ${this._t("abPrepaid", { v: money(Math.max(0, c.abschlag_jahr - a.jahresgebuehr)) })}` : ""}` })),
+      h("div", { class: "row" }, h("span", { text: this._t("abLeft") }),
+        h("span", { class: tone(c.guthaben_bisher), text: this._money(c.guthaben_bisher, c.currency, { sign: true, digits: 2 }) })),
+      isNum(c.prognose_real) ? h("div", { class: "row" }, h("span", { text: this._t("abSettlement") }),
+        h("span", { class: tone(c.prognose_real), text: `${this._money(c.prognose_real, c.currency, { sign: true, digits: 2 })} · ${this._t(c.prognose_real < 0 ? "abDue" : "abRefund")}` })) : null,
+    ] : null;
 
     return h("div", { class: "sec aussen-sec ab-sec" }, h("h4", { text: this._t("abSec") }),
       status, open,
       rows.length ? h("div", { class: "aussen-list" }, rows) : h("p", { class: "hint", text: this._t("abNoBins") }),
-      total,
+      total, balance,
       this._isAdmin ? h("div", { class: "once-add" },
         h("button", { class: "btn", type: "button", onclick: () => this._openBehaelter(c, null) }, icon("plus"), this._t("abBinAdd")),
         a.quelle ? h("button", { class: "btn", type: "button", onclick: () => this._abfallFetch(c) }, icon("renew"), this._t("abFetchNow")) : null,
@@ -160,8 +170,10 @@ export default ({ h, icon, isNum, I18N }) => class {
         this._abSpec("uhrzeit", "text", this._t("abTime")),
         this._abSpec("vortag", "select", this._t("abWhen"), { options: [
           { value: "1", label: this._t("abWhenBefore") }, { value: "0", label: this._t("abWhenSameDay") }] }),
+        this._abSpec("jahresgebuehr", "number", this._t("abAnnualFeeField"), { min: 0 }),
       ];
-      dlg.values = { url: r.url || "", kalender: r.kalender || "", uhrzeit: r.uhrzeit || "18:00", vortag: r.vortag ? "1" : "0" };
+      dlg.values = { url: r.url || "", kalender: r.kalender || "", uhrzeit: r.uhrzeit || "18:00", vortag: r.vortag ? "1" : "0",
+        jahresgebuehr: isNum(r.jahresgebuehr) ? String(r.jahresgebuehr) : "" };
       dlg.stage = "form";
     } catch (err) {
       if (this._dlg !== dlg) return;
@@ -173,7 +185,8 @@ export default ({ h, icon, isNum, I18N }) => class {
 
   async _saveAbfallCfg() {
     const dlg = this._dlg;
-    const values = { ...dlg.values, vortag: dlg.values.vortag !== "0", ziele: dlg.ziele };
+    const values = { ...dlg.values, vortag: dlg.values.vortag !== "0", ziele: dlg.ziele,
+      jahresgebuehr: String(dlg.values.jahresgebuehr ?? "").trim().replace(",", ".") || null };
     const ok = await this._abCall(dlg, { type: "tariffy/abfall_save", entry_id: dlg.id, values }, () => this._renderAbfallCfg());
     if (ok === null) return;
     if (this._dlg === dlg) this._closeFlow();
@@ -187,7 +200,8 @@ export default ({ h, icon, isNum, I18N }) => class {
     const body = [h("h2", { id: "dlg-title", text: this._t("abSettings") }), h("p", { class: "hint", text: dlg.name })];
     if (dlg.stage === "loading") body.push(h("p", { class: "hint", text: this._t("dlgLoading") }));
     else {
-      body.push(h("p", { class: "hint", text: this._t("abSettingsHint") }), this._abFields(dlg));
+      body.push(h("p", { class: "hint", text: this._t("abSettingsHint") }), this._abFields(dlg),
+        h("p", { class: "hint", text: this._t("abAnnualFeeHint") }));
       body.push(h("div", { class: "fld" }, h("span", { class: "lbl", text: this._t("abTargets") }),
         dlg.dienste.length ? h("div", { class: "ab-checks" }, dlg.dienste.map((name) => h("label", { class: "check" },
           h("input", { type: "checkbox", checked: dlg.ziele.includes(name) ? "" : null, onchange: (ev) => {

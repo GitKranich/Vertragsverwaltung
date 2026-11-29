@@ -437,3 +437,49 @@ class TestAbruf:
         text = await ORIGINAL_URL_HOLEN(hass, "https://x")
         titel = {s for _t, s in abfallkalender.ics_lesen(text, date(2026, 11, 29))}
         assert titel == {"Biomuellbehaelter", "Gelbe Tonne", "Restmuellbehaelter"}
+
+
+class TestSaldo:
+    async def test_annual_fee_gives_balance_and_forecast(self, frontend_env, hass, hass_ws_client, freezer, notify_calls):  # noqa: F811
+        """Bescheid 2026: Jahresgebuehr 132,91 EUR, Vorauszahlung Leerungen 160,75 EUR, zusammen 293,66 EUR."""
+        client = await hass_ws_client()
+        entry = await _vertrag(hass, freezer, client)
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "abschlag": 293.66 / 12})
+        reply = await _call(client, "abfall_save", entry_id=entry.entry_id, values={
+            "url": abfall.einstellungen(entry.data)["url"], "ziele": ["mobile_app_sascha"], "jahresgebuehr": "132,91",
+        })
+        assert reply["success"], reply
+        await hass.async_block_till_done()
+        entry = hass.config_entries.async_get_entry(entry.entry_id)
+        ids = _ids(entry)
+        for datum in ("2026-01-13", "2026-02-10", "2026-03-10"):
+            await _call(client, "leerung_save", entry_id=entry.entry_id, behaelter=ids["Restmüll 120 l"], datum=datum)
+        await _call(client, "leerung_save", entry_id=entry.entry_id, behaelter=ids["Bio 120 l"], datum="2026-06-02", sonder=True)
+        await hass.async_block_till_done()
+        data = entry.runtime_data.data
+        assert data["abfall_saldo"] is True
+        assert data["abschlag_bisher_gezahlt"] == 293.66
+        assert data["kosten_bisher"] == round(132.91 + 3 * 6.25 + 65.32, 2)  # 216,98
+        assert data["guthaben_bisher"] == round(293.66 - 216.98, 2)  # von der Vorauszahlung uebrig
+        # bis zum 31.12. noch zweimal Restmuell und zweimal Bio
+        assert data["prognose_real"] == round(293.66 - (216.98 + 2 * 6.25 + 2 * 2.10), 2)
+        assert data["jahreskosten"] == 293.66  # die Zahlungen der Laufzeit, wie bei Strom und Gas
+        assert data["kosten_jahr"] == round(132.91 + data["abfall"]["kosten_jahr"], 2)
+        assert data["abfall"]["jahresgebuehr"] == 132.91
+        # die Sensoren fuer Kosten bisher und Saldo gibt es jetzt auch fuer diesen Vertrag
+        unique = {e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+        assert {f"{entry.entry_id}_guthaben_bisher", f"{entry.entry_id}_kosten_bisher"} <= unique
+        # ohne Jahresgebuehr wieder wie vorher: Pauschale plus Leerungen, kein Saldo
+        await _call(client, "abfall_save", entry_id=entry.entry_id, values={
+            "url": abfall.einstellungen(entry.data)["url"], "jahresgebuehr": "",
+        })
+        await hass.async_block_till_done()
+        data = hass.config_entries.async_get_entry(entry.entry_id).runtime_data.data
+        assert data["abfall_saldo"] is False and data["guthaben_bisher"] is None and data["prognose_real"] is None
+
+    async def test_an_older_panel_keeps_the_annual_fee(self, frontend_env, hass, hass_ws_client):  # noqa: F811
+        client = await hass_ws_client()
+        entry = await _add(hass, "Abfall", dict(ABFALL))
+        await _call(client, "abfall_save", entry_id=entry.entry_id, values={"jahresgebuehr": 132.91})
+        await _call(client, "abfall_save", entry_id=entry.entry_id, values={"uhrzeit": "19:00"})
+        assert abfall.jahresgebuehr(hass.config_entries.async_get_entry(entry.entry_id).data) == 132.91

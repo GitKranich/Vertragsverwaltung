@@ -173,7 +173,7 @@ CONTRACTS = [
             "sparte": "hauskosten", "hauskostenart": "waste", "anbieter": "Stadt Musterstadt",
             "tarif": "Restmüll und Biotonne", "abschlag": 31.0, "zahlweise": "quarterly",
             "beginn": "2026-01-01", "erinnerung_monate": "0",
-            "_abfall": {"uhrzeit": "18:00", "vortag": True, "ziele": ["mobile_app_handy"],
+            "_abfall": {"uhrzeit": "18:00", "vortag": True, "ziele": ["mobile_app_handy"], "jahresgebuehr": 132.91,
                         "offen": {"2026-07-14": ["rest120"]}},
             "_behaelter": [
                 {"id": "rest120", "name": "Restmüll 120 l", "art": "rest", "groesse": 120, "titel": ["Restmüll"],

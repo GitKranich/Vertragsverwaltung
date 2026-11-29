@@ -553,6 +553,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "kalender": cfg.get("kalender"),
             "uhrzeit": abfall_mod.uhrzeit(data).strftime("%H:%M"),
             "vortag": bool(cfg.get("vortag", True)),
+            "jahresgebuehr": abfall_mod.jahresgebuehr(data),
             "ziele_anzahl": len(cfg.get("ziele") or []),
             "offen": [
                 {"datum": tag, "behaelter": ids}
@@ -2205,11 +2206,37 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # ---- Abfall: Leerungen der Behaelter eines Vertrags "Abfallgebuehren" ----
         # Die Jahresgebuehr bleibt die Pauschale des Vertrags; dazu kommen die Leerungen jeder Tonne mit dem Preis ihres
         # Tages. Kosten bisher, Kosten im Jahr und Kosten ueber die Laufzeit enthalten sie, damit alle Summen stimmen.
+        # Mit einer Jahresgebuehr (laut Bescheid) ist der Betrag des Vertrags die Zahlung (Jahresgebuehr plus
+        # Vorauszahlung auf die Leerungen); Kosten sind Jahresgebuehr und Leerungen. Dann gibt es wie bei Strom und Gas
+        # einen Saldo (was von der Vorauszahlung uebrig ist) und eine Prognose zum Laufzeitende (Nach-/Rueckzahlung).
         abfall_daten: dict[str, Any] | None = None
+        abfall_saldo = False
         if abfall_mod.moeglich(data):
             termine = self.leerungen.termine() if self.leerungen is not None else []
+            jahresgebuehr = abfall_mod.jahresgebuehr(data)
             if data.get(CONF_BEHAELTER):
                 abfall_daten = abfall_mod.kosten(data, termine, beginn, ende, heute)
+            if jahresgebuehr is not None and beginn is not None and sparte not in METERED_SPARTEN:
+                leer = abfall_daten or {"kosten_bisher": 0.0, "kosten_rest": 0.0, "kosten_jahr": 0.0}
+                # die Jahresgebuehr ist mit dem Bescheid faellig: sie zaehlt ab Beginn ganz, je Jahr der Laufzeit (eine
+                # Laufzeit vom 1.1. bis 31.12. ist genau ein Jahr, nicht 364/365 davon)
+                jahre = (((ende - beginn).days + 1) if ende is not None else 365) / 365.25
+                if abs(jahre - round(jahre)) < 0.02:
+                    jahre = float(round(jahre))
+                gebuehr_laufzeit = jahresgebuehr * max(jahre, 0.0)
+                kosten_bisher = round(gebuehr_laufzeit + leer["kosten_bisher"], 2)
+                if abschlag_bisher_gezahlt_wert is not None:
+                    guthaben_bisher = round(abschlag_bisher_gezahlt_wert - kosten_bisher, 2)
+                if abschlag is not None and not preis_segmente:
+                    # die Zahlungen der Laufzeit in denselben ganzen Jahren (sonst fehlte einer Jahreszahlung ein Tag)
+                    abschlagssumme = round(abschlag * 12 * max(jahre, 0.0), 2)
+                if abschlagssumme is not None:
+                    prognose_real = round(
+                        abschlagssumme - (gebuehr_laufzeit + leer["kosten_bisher"] + leer["kosten_rest"]), 2
+                    )
+                kosten_jahr = round(jahresgebuehr + leer["kosten_jahr"], 2)
+                abfall_saldo = True
+            elif abfall_daten is not None:
                 if sparte not in METERED_SPARTEN:
                     kosten_bisher = round((abschlag_bisher_gezahlt_wert or 0.0) + abfall_daten["kosten_bisher"], 2)
                     if abschlagssumme is not None:
@@ -2221,6 +2248,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "abfall": abfall_daten,
             "abfall_moeglich": abfall_mod.moeglich(data),
+            "abfall_saldo": abfall_saldo,
             "currency": currency,
             "gas_einheit": gas_einheit,
             "wasser_einheit": wasser_einheit,
