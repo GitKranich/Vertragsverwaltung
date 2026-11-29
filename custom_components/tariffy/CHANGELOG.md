@@ -7,6 +7,12 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.0-beta.5] - 2026-11-29
+
+### Behoben
+
+- **Abfallkalender: nur ein Teil der Behälter im Kalender.** Die Kalenderdatei wurde nur so weit gelesen, wie der Server sie im ersten Teil geschickt hat; bei der AVL Ludwigsburg kamen so nur Restmüll und Glas an, Bio, Papier und Gelbe Tonne fehlten (auch in der Titelliste eines neuen Behälters). Tariffy liest jetzt die ganze Datei. Nach dem Update einmal **Termine jetzt abrufen** klicken (oder den nächtlichen Abruf abwarten).
+
 ## [1.44.0-beta.4] - 2026-11-29
 
 ### Hinzugefügt

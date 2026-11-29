@@ -53,6 +53,8 @@ END:VEVENT\r
 END:VCALENDAR\r
 """
 
+ORIGINAL_URL_HOLEN = abfallkalender._url_holen  # noqa: SLF001 - der Fixture unten ersetzt ihn
+
 ABFALL = {
     "sparte": "hauskosten", "hauskostenart": "waste", "anbieter": "Landratsamt Ludwigsburg",
     "abschlag": 86.61 / 12, "zahlweise": "yearly", "beginn": "2026-01-01", "ende": "2026-12-31",
@@ -401,3 +403,37 @@ class TestKosten:
         entry = hass.config_entries.async_get_entry(entry.entry_id)
         assert [b["name"] for b in abfall.behaelter_liste(entry.data)] == ["Restmüll 120 l", "Bio 120 l"]
         assert abfall.einstellungen(entry.data)["url"].startswith("https://")
+
+
+class TestAbruf:
+    async def test_reads_the_whole_file_when_it_arrives_in_parts(self, hass: HomeAssistant, monkeypatch):
+        """Ein Server schickt die Datei in mehreren Teilen: alle Termine zaehlen, nicht nur die des ersten Teils."""
+        daten = AVL.encode()
+        teile = [daten[:300], daten[300:900], daten[900:]]
+
+        class Inhalt:
+            async def iter_chunked(self, _n):
+                for teil in teile:
+                    yield teil
+
+            async def read(self, _n=-1):  # so las beta.4: nur der erste Teil
+                return teile[0]
+
+        class Antwort:
+            status = 200
+            content = Inhalt()
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return False
+
+        class Sitzung:
+            def get(self, *_args, **_kwargs):
+                return Antwort()
+
+        monkeypatch.setattr(abfallkalender, "async_get_clientsession", lambda _hass: Sitzung())
+        text = await ORIGINAL_URL_HOLEN(hass, "https://x")
+        titel = {s for _t, s in abfallkalender.ics_lesen(text, date(2026, 11, 29))}
+        assert titel == {"Biomuellbehaelter", "Gelbe Tonne", "Restmuellbehaelter"}

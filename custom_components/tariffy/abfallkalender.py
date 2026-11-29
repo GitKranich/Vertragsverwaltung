@@ -170,15 +170,19 @@ async def _url_holen(hass: HomeAssistant, url: str) -> str:
             async with session.get(url, headers={"Accept": "text/calendar, */*"}) as response:
                 if response.status != 200:
                     raise KalenderFehler(f"http_{response.status}" if response.status in (403, 404) else "http")
-                roh = await response.content.read(MAX_BYTES + 1)
+                # bis zum Ende lesen: content.read(n) liefert nur, was gerade da ist (beim AVL-Kalender nur den
+                # Anfang der Datei, also nur Restmuell und Glas)
+                roh = bytearray()
+                async for teil in response.content.iter_chunked(65536):
+                    roh.extend(teil)
+                    if len(roh) > MAX_BYTES:
+                        raise KalenderFehler("zu_gross")
     except KalenderFehler:
         raise
     except (aiohttp.ClientError, TimeoutError, asyncio.TimeoutError) as err:
         _LOGGER.debug("Tariffy: Abfallkalender nicht erreichbar: %s", err)
         raise KalenderFehler("nicht_erreichbar") from err
-    if len(roh) > MAX_BYTES:
-        raise KalenderFehler("zu_gross")
-    return roh.decode("utf-8", errors="replace")
+    return bytes(roh).decode("utf-8", errors="replace")
 
 
 async def _entitaet_holen(hass: HomeAssistant, entity_id: str, heute: date) -> list[tuple[date, str]]:

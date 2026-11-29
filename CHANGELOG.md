@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.0-beta.5] - 2026-11-29
+
+### Fixed
+
+- **Waste calendar: only some bins in the calendar.** The calendar file was read only as far as the first part the server sent; with the AVL Ludwigsburg only residual waste and glass arrived, bio, paper and yellow bin were missing (also in the title list of a new bin). Tariffy now reads the whole file. After the update click **Fetch dates now** once (or wait for the nightly fetch).
+
 ## [1.44.0-beta.4] - 2026-11-29
 
 ### Added
