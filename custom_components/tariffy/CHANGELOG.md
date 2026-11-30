@@ -7,6 +7,12 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.2] - 2026-11-30
+
+### Behoben
+
+- **Abfallgebühren: Eine am Vorabend bestätigte Leerung** zählt jetzt sofort in „Kosten bisher“, wie ihr Zähler, und nicht erst ab dem Abholtag. Am Abholtag selbst zählte sie in der Prognose doppelt (als erfasste Leerung und als offener Termin); jetzt einmal.
+
 ## [1.44.1] - 2026-11-30
 
 ### Behoben

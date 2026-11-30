@@ -589,3 +589,18 @@ async def test_the_test_question_does_not_use_up_the_real_one(frontend_env, hass
     await hass.async_block_till_done()
     assert {n for n, _d in notify_calls} == {"mobile_app_sascha", "mobile_app_micaela", "familie_telegram"}
     assert next(d["data"]["tag"] for n, d in notify_calls if n == "mobile_app_sascha") == tag
+
+
+def test_a_collection_confirmed_the_evening_before_counts_at_once_and_only_once():
+    """Am Vorabend bestaetigt: sofort in den Kosten (wie der Zaehler); am Abholtag nicht doppelt in der Prognose."""
+    data = {
+        "sparte": "hauskosten", "hauskostenart": "waste",
+        CONF_BEHAELTER: [{"id": "b", "name": "Bio", "titel": ["Biomüll"], "preise": {"2026-01-01": 2.1},
+                          "leerungen": ["2026-11-17", "2026-12-01"]}],
+    }
+    termine = [(date(2026, 12, d), "Biomuellbehaelter ") for d in (1, 15, 31)]
+    for heute in (date(2026, 11, 30), date(2026, 12, 1)):
+        k = abfall.kosten(data, termine, date(2026, 1, 1), date(2026, 12, 31), heute)
+        assert k["kosten_bisher"] == 4.2, heute  # beide Leerungen
+        assert k["kosten_rest"] == 4.2, heute  # nur noch 15.12. und 31.12.
+        assert k["behaelter"][0]["prognose_laufzeit"] == 8.4, heute

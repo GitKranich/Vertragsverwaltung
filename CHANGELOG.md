@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.2] - 2026-11-30
+
+### Fixed
+
+- **Waste fees: a collection confirmed the evening before** now counts in "Cost so far" at once, like its counter, and no longer only from the collection day. On the collection day itself it was counted twice in the forecast (as recorded collection and as open date); it now counts once.
+
 ## [1.44.1] - 2026-11-30
 
 ### Fixed

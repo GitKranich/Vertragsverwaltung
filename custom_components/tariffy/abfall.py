@@ -443,7 +443,8 @@ def kosten(
 ) -> dict[str, Any]:
     """Leerungen und ihre Kosten je Behaelter: in der laufenden Laufzeit, im Kalenderjahr und als Prognose.
 
-    - bisher: Leerungen von Vertragsbeginn bis heute, jede mit dem Preis ihres Tages
+    - bisher: die erfassten Leerungen der Laufzeit, jede mit dem Preis ihres Tages; eine am Vorabend bestaetigte
+      Leerung zaehlt sofort (wie ihr Zaehler), nicht erst am Abholtag
     - prognose_laufzeit: die restlichen Termine bis Vertragsende (ohne Ende: ein Jahr ab Beginn) mal der Quote
     - jahr: die naechsten 12 Monate (fuer "Kosten im Jahr")
     Die Quote ist der Anteil der vergangenen Termine (seit Beginn), an denen die Tonne geleert wurde; mit weniger als
@@ -451,6 +452,7 @@ def kosten(
     """
     termine = termine or []
     bis = min(heute, ende) if ende is not None else heute
+    erfasst_bis = ende if ende is not None else date.max
     laufzeit_ende = ende if ende is not None else ((beginn + timedelta(days=365)) if beginn else heute + timedelta(days=365))
     ergebnis: list[dict[str, Any]] = []
     summe_bisher = 0.0
@@ -459,8 +461,9 @@ def kosten(
     for b in behaelter_liste(data):
         preise = b.get("preise") or {}
         sonder_preise = b.get("sonder_preise") or {}
-        leer = _tage(b.get("leerungen"), beginn, bis)
-        sonder = _tage(b.get("sonder"), beginn, bis)
+        leer = _tage(b.get("leerungen"), beginn, erfasst_bis)
+        sonder = _tage(b.get("sonder"), beginn, erfasst_bis)
+        erfasst = set(leer)
         kosten_bisher = sum(preis_am(preise, t) or 0.0 for t in leer) + sum(preis_am(sonder_preise, t) or 0.0 for t in sonder)
         eigene = termine_fuer(b, termine)
         vergangen = [t for t in eigene if (beginn is None or t >= beginn) and t <= bis and t < heute]
@@ -470,8 +473,10 @@ def kosten(
         else:
             quote = 1.0
         kommend = [t for t in eigene if t >= heute]
-        rest = [t for t in kommend if t <= laufzeit_ende]
-        jahr = [t for t in kommend if t < heute + timedelta(days=365)]
+        # schon erfasste Termine (am Vorabend bestaetigt) stecken in "bisher", nicht noch einmal in der Prognose
+        offen_kommend = [t for t in kommend if t not in erfasst]
+        rest = [t for t in offen_kommend if t <= laufzeit_ende]
+        jahr = [t for t in offen_kommend if t < heute + timedelta(days=365)]
         preis_jetzt = preis_am(preise, heute)
         rest_kosten = sum(preis_am(preise, t) or 0.0 for t in rest) * quote
         jahr_kosten = sum(preis_am(preise, t) or 0.0 for t in jahr) * quote
@@ -481,7 +486,7 @@ def kosten(
             je_tag = len(leer) / tage_bisher
             rest_kosten = je_tag * max(0, (laufzeit_ende - heute).days) * (preis_jetzt or 0.0)
             jahr_kosten = je_tag * 365 * (preis_jetzt or 0.0)
-        heuer = _tage(b.get("leerungen"), date(heute.year, 1, 1), heute)
+        heuer = _tage(b.get("leerungen"), date(heute.year, 1, 1), date(heute.year, 12, 31))
         summe_bisher += kosten_bisher
         summe_rest += rest_kosten
         summe_jahr += jahr_kosten
@@ -509,8 +514,8 @@ def kosten(
             "prognose_laufzeit": round(kosten_bisher + rest_kosten, 2),
             "kosten_jahr": round(jahr_kosten, 2),
             # die letzten Leerungen fuer die Liste im Panel (neueste zuerst)
-            "letzte": [t.isoformat() for t in reversed(_tage(b.get("leerungen"), None, heute))][:12],
-            "letzte_sonder": [t.isoformat() for t in reversed(_tage(b.get("sonder"), None, heute))][:6],
+            "letzte": [t.isoformat() for t in reversed(_tage(b.get("leerungen"), None, date.max))][:12],
+            "letzte_sonder": [t.isoformat() for t in reversed(_tage(b.get("sonder"), None, date.max))][:6],
         })
     return {
         "behaelter": ergebnis,
