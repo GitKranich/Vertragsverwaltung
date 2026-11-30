@@ -198,8 +198,9 @@ class LeerungsPlaner:
         except Exception:  # noqa: BLE001 - eine Nachfrage darf den Vertrag nie stoeren
             _LOGGER.exception("Tariffy '%s': Nachfrage zur Leerung fehlgeschlagen", self.entry.title)
 
-    async def async_fragen(self, tag: date, *, erneut: bool = False) -> list[str]:
-        """Fragt nach den Behaeltern dieses Abholtags. Gibt deren ids zurueck (leer: nichts zu fragen)."""
+    async def async_fragen(self, tag: date, *, erneut: bool = False, test: bool = False) -> list[str]:
+        """Fragt nach den Behaeltern dieses Abholtags. Gibt deren ids zurueck (leer: nichts zu fragen).
+        Ein Test (`test`) merkt sich den Tag nicht als gefragt: die Nachfrage zur eingestellten Uhrzeit kommt trotzdem."""
         data = self.entry.data
         heute = dt_util.now().date()
         cfg = abfall.einstellungen(data)
@@ -213,7 +214,8 @@ class LeerungsPlaner:
             return []
         ids = [b["id"] for b in liste]
         neu = abfall.offen_setzen(data, tag, ids, heute)
-        neu[abfall.CONF_ABFALL]["gefragt"] = tag.isoformat()
+        if not test:
+            neu[abfall.CONF_ABFALL]["gefragt"] = tag.isoformat()
         self.hass.config_entries.async_update_entry(self.entry, data=neu)
         await self._senden(tag, liste, heute)
         self.coordinator.async_update_listeners()

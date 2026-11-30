@@ -1025,7 +1025,7 @@ async def ws_leerung_test(hass: HomeAssistant, connection, msg: dict[str, Any]) 
     termine = sorted({t for t, _s in planer.termine() if t >= heute})
     for tag in termine:
         if abfall.behaelter_am(planer.entry.data, tag, planer.termine()):
-            ids = await planer.async_fragen(tag, erneut=True)
+            ids = await planer.async_fragen(tag, erneut=True, test=True)
             connection.send_result(msg["id"], {"datum": tag.isoformat(), "behaelter": ids})
             return
     connection.send_error(msg["id"], "kein_termin", "kein_termin")

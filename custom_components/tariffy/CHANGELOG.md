@@ -7,6 +7,12 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.44.1] - 2026-11-30
+
+### Behoben
+
+- **Abfallgebühren: Nach „Nachfrage jetzt senden“ kam die Nachfrage zur eingestellten Uhrzeit nicht.** Die Testnachricht merkte sich den nächsten Abholtag als gefragt, die Nachfrage zur eingestellten Uhrzeit ließ diesen Tag dann aus. Ein Test zählt nicht mehr als die Nachfrage des Tages.
+
 ## [1.44.0] - 2026-11-29
 
 Dieses Release fasst die Betas `1.44.0-beta.1` bis `1.44.0-beta.7` zusammen. **Bestehende Verträge laufen ohne jede Änderung weiter**; die Sensorwerte bleiben gleich, außer dem empfohlenen Abschlag, wenn du für die letzte Laufzeit einen eigenen Verbrauch eingetragen hast, und Verbrauchsverträgen ohne Zähler, die ihren Verbrauch jetzt schätzen.

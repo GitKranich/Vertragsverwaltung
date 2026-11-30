@@ -570,3 +570,22 @@ async def test_several_collections_at_once(frontend_env, hass, hass_ws_client, f
     assert hass.states.get("counter.leerungen_rest").state == "4"
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     assert abfall.behaelter(entry.data, bid)["leerungen"] == ["2026-01-13", "2026-01-27", "2026-02-10", "2026-02-24"]
+
+
+async def test_the_test_question_does_not_use_up_the_real_one(frontend_env, hass, hass_ws_client, freezer, notify_calls):  # noqa: F811
+    """1.44.0: "Nachfrage jetzt senden" merkte sich den Tag als gefragt, die Nachfrage um 19:30 blieb dann aus."""
+    client = await hass_ws_client()
+    entry = await _vertrag(hass, freezer, client)
+    reply = await _call(client, "leerung_test", entry_id=entry.entry_id)
+    assert reply["result"]["datum"] == "2026-12-01"
+    tag = next(d["data"]["tag"] for n, d in notify_calls if n == "mobile_app_sascha")
+    # im Test auf "Nicht rausgestellt" getippt
+    hass.bus.async_fire("mobile_app_notification_action",
+                        {"action": f"TARIFFY_LEERUNG|{entry.entry_id}|2026-12-01|keine"})
+    await hass.async_block_till_done()
+    notify_calls.clear()
+    freezer.move_to("2026-11-30 17:00:00+00:00")
+    await leerungen.planer_von(entry)._frage_zeit(None)  # noqa: SLF001
+    await hass.async_block_till_done()
+    assert {n for n, _d in notify_calls} == {"mobile_app_sascha", "mobile_app_micaela", "familie_telegram"}
+    assert next(d["data"]["tag"] for n, d in notify_calls if n == "mobile_app_sascha") == tag

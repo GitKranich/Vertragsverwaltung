@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.1] - 2026-11-30
+
+### Fixed
+
+- **Waste fees: the question at the set time did not come after "Send question now".** The test question remembered the next collection day as asked, so the question at the set time skipped that day. A test no longer counts as the question of the day.
+
 ## [1.44.0] - 2026-11-29
 
 This release brings together the betas `1.44.0-beta.1` to `1.44.0-beta.7`. **Existing contracts keep working without any change**; the sensor values stay the same, apart from the recommended instalment when you entered your own consumption for the last term, and metered contracts without a meter that now estimate their consumption.
