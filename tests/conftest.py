@@ -11,6 +11,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+# Home Assistant's aiohttp_client: it keeps the router open, so views can still be registered after a test
+# client has started the HTTP server (the calendar of the waste fees, the panel). pytest-aiohttp brings a
+# fixture of the same name that freezes the router; which plugin wins depended on the order in which pytest
+# found them, and on GitHub that was sometimes pytest-aiohttp ("Cannot register a resource into frozen
+# router", no calendar). Imported here it always wins: fixtures of conftest.py come before those of plugins.
+from pytest_homeassistant_custom_component.plugins import aiohttp_client  # noqa: F401
+
 from custom_components.tariffy.const import DOMAIN
 
 COORDINATOR = "custom_components.tariffy.coordinator"
