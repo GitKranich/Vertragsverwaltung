@@ -254,6 +254,10 @@ tr.sub td:first-child { padding-left: 32px; }
 .doc-row .dn { min-width: 0; overflow-wrap: anywhere; }
 .doc-row .t2, .doc-hit .t2 { display: block; font-size: 12px; color: var(--muted); }
 .doc-row .da { display: flex; flex: none; }
+tr.doc-tr td { padding-top: 0; color: var(--text); font-size: 14px; }
+.doc-term { padding: 2px 0 6px 14px; border-left: 2px solid var(--line); }
+.doc-term .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.acts { display: inline-flex; gap: 4px; }
 a.icon-btn { color: var(--muted); text-decoration: none; }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 .doc-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
@@ -367,6 +371,8 @@ details[open] summary .caret svg { transform: rotate(90deg); }
   td:first-child { font-weight: 700; padding-bottom: 6px; }
   td:first-child::before { content: none; }
   tr.sub td:first-child { padding: 0 0 2px; font-weight: 600; color: var(--muted); }
+  tr.doc-tr td:first-child { display: block; text-align: left; font-weight: 400; color: var(--text); }
+  .doc-term { padding-left: 0; border-left: 0; }
   tr.total td:first-child { display: none; }
   td.empty { display: none; }
   td.rec { flex-wrap: wrap; }

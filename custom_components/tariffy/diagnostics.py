@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from . import TariffyConfigEntry
 from .const import (
     CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     CONF_KENNZEICHEN,
     CONF_KUNDENNUMMER,
     CONF_MARKTLOKATION,
@@ -27,6 +28,8 @@ from .const import (
 
 TO_REDACT = {
     CONF_DOKUMENTE,  # Dokumenttitel koennen persoenliche Angaben enthalten
+    CONF_DOKUMENTE_FOLGE,
+    "dokumente",  # die Dokumente frueherer Laufzeiten in der Historie
     CONF_KENNZEICHEN,
     CONF_KUNDENNUMMER,
     CONF_MARKTLOKATION,

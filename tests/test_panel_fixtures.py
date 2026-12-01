@@ -60,6 +60,10 @@ CONTRACTS = [
                     "beginn": "2025-01-01", "ende": "2025-12-31", "arbeitspreis": 0.2977,
                     "grundpreis": 11.51, "abschlag": 85.0, "kosten": 1166.2, "abschlag_gezahlt": 1020.0,
                     "saldo": -146.2, "verbrauch": 3340.0, "abgeschlossen": "2026-01-01",
+                    "dokumente": [
+                        {"paperless_entry": "01PAPERLESS", "id": 1102, "titel": "Stadtwerke Nord Jahresabrechnung 2025",
+                         "erstellt": "2026-01-20", "bezeichnung": "Jahresabrechnung"},
+                    ],
                 },
             ],
         },
@@ -124,6 +128,10 @@ CONTRACTS = [
             "sparte": "mobile", "anbieter": "Mobil Eins", "tarif": "Flat 10 GB",
             "abschlag": 19.99, "beginn": "2025-08-01", "ende": "2026-12-31",
             "erinnerung_monate": "0",
+            "_dokumente_folge": [
+                {"paperless_entry": "01PAPERLESS", "id": 1310, "titel": "Mobil Plus Auftragsbestätigung", "erstellt": "2026-06-30",
+                 "bezeichnung": "Auftragsbestätigung"},
+            ],
         },
         {},
         {

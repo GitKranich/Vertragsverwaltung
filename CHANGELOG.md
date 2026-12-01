@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0-beta.1] - 2026-12-01
+
+### Changed
+
+- **Linked documents belong to a term.** At a tariff switch (automatic or "Switch now"), a renewal and when archiving, the documents of the contract now go with the ending term into the history (key `dokumente` of the term) instead of staying with the contract; restoring an archived contract brings them back. The history shows them under their term with Open, Download and Open in Paperless; administrators can link documents to an earlier term there too. Editing a term keeps its documents.
+
+### Added
+
+- **Documents for the planned next contract.** While a next contract is planned, the block "Documents of the next contract" links documents for it (search prefilled with the new provider; stored as `_dokumente_folge`). On the switch date they become the documents of the contract. Discarding the plan removes their links. WebSocket `tariffy/dokument_save` and `tariffy/dokument_delete` take `ziel` (`vertrag`, `folge`, `laufzeit`) and `laufzeit` (the position of the term); without them nothing changes. A backup may now be one level deeper (history > term > documents > link).
+
 ## [1.44.2] - 2026-11-30
 
 ### Fixed

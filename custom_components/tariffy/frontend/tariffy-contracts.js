@@ -132,6 +132,7 @@ export default ({ h, icon, isNum, METERED }) => class {
         row(this._t("nextPrice"), isNum(nxt.arbeitspreis) ? this._price(nxt.arbeitspreis, c.currency, pu) : null),
         row(this._t("nextInstalment"), isNum(nxt.abschlag) ? `${money(nxt.abschlag)} ${this._t("perMonth")}` : null),
       ]) : null,
+      this._docSection(c, "folge"), // documents already linked for the planned next contract
       this._aussenSection(c), // over the whole width below the other blocks: up to ten meters fit side by side
       this._abfallSection(c), // waste fees: the bins, their collections and the questions, also over the whole width
     ];

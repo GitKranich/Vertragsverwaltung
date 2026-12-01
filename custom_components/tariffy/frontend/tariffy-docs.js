@@ -16,16 +16,29 @@ export default ({ h, icon, isNum, I18N }) => class {
       .then(() => this._render());
   }
 
-  _docSection(c) {
-    const items = c.dokumente || [];
-    this._plLoad();
+  /* where a link lives: the running contract, the planned next contract, or an earlier term (its position) */
+  _docWhere(ziel, laufzeit) {
+    return ziel === "laufzeit" ? { ziel, laufzeit } : { ziel };
+  }
+
+  _docKey(c, where) {
+    return `${c.entry_id}:${where.ziel}:${where.ziel === "laufzeit" ? where.laufzeit : ""}`;
+  }
+
+  _docItems(c, where) {
+    if (where.ziel === "folge") return c.dokumente_folge || [];
+    if (where.ziel === "laufzeit") return ((c.historie || [])[where.laufzeit] || {}).dokumente || [];
+    return c.dokumente || [];
+  }
+
+  /* the rows of linked documents: open, download, open in Paperless, and (administrators) edit */
+  _docRows(c, where) {
     const pl = this._pl || { state: "loading", entries: [] };
-    const canLink = this._isAdmin && pl.state === "ok";
-    if (!items.length && !canLink) return null;
     const btn = (name, label, onclick, off) => h("button", {
       class: "icon-btn", type: "button", title: label, "aria-label": label, disabled: off ? "" : null, onclick,
     }, icon(name));
-    const rows = items.map((item) => {
+    const key = this._docKey(c, where);
+    return this._docItems(c, where).map((item) => {
       const off = !pl.entries.some((e) => e.entry_id === item.paperless_entry);
       const sub = [item.bezeichnung ? item.titel : null, item.erstellt ? this._date(item.erstellt) : null].filter(Boolean).join(" · ");
       const web = typeof item.web_url === "string" && /^https?:\/\//.test(item.web_url)
@@ -33,30 +46,47 @@ export default ({ h, icon, isNum, I18N }) => class {
       return h("div", { class: "doc-row" },
         h("span", { class: "dn" }, item.bezeichnung || item.titel, sub ? h("span", { class: "t2", text: sub }) : null),
         h("span", { class: "da" },
-          btn("eye", this._t("docOpen"), () => this._docOpen(c, item), off),
-          btn("download", this._t("docDownload"), () => this._docDownload(c, item), off),
+          btn("eye", this._t("docOpen"), () => this._docOpen(c, item, key), off),
+          btn("download", this._t("docDownload"), () => this._docDownload(c, item, key), off),
           web ? h("a", { class: "icon-btn", href: web, target: "_blank", rel: "noopener noreferrer",
             title: this._t("docInPaperless"), "aria-label": this._t("docInPaperless") }, icon("external")) : null,
-          this._isAdmin ? btn("edit", this._t("docEdit"), () => this._openDoc(c, item.index)) : null));
+          this._isAdmin ? btn("edit", this._t("docEdit"), () => this._openDoc(c, item.index, where)) : null));
     });
-    const msg = this._docMsg && this._docMsg.id === c.entry_id ? this._docMsg.text : null;
-    return h("div", { class: "sec" }, h("h4", { text: this._t("secDocs") }), rows,
-      items.length && pl.state === "none" ? h("p", { class: "hint", text: this._t("docOffline") }) : null,
-      msg ? h("div", { class: "err", role: "alert", text: msg }) : null,
-      canLink ? h("div", { class: "once-add" }, h("button", {
-        class: "btn", type: "button", onclick: () => this._openDoc(c, null),
-      }, icon("plus"), this._t("docLink"))) : null);
   }
 
-  _docFail(c, text) {
-    this._docMsg = { id: c.entry_id, text };
+  _docMessage(c, where) {
+    const msg = this._docMsg && this._docMsg.key === this._docKey(c, where) ? this._docMsg.text : null;
+    return msg ? h("div", { class: "err", role: "alert", text: msg }) : null;
+  }
+
+  /* the block "Documents" of the running contract, or "Documents of the next contract" (ziel "folge") */
+  _docSection(c, ziel = "vertrag") {
+    const where = this._docWhere(ziel);
+    if (ziel === "folge" && !(c.next && c.next.beginn)) return null;
+    const items = this._docItems(c, where);
+    this._plLoad();
+    const pl = this._pl || { state: "loading", entries: [] };
+    const canLink = this._isAdmin && pl.state === "ok";
+    if (!items.length && !canLink) return null;
+    return h("div", { class: "sec" }, h("h4", { text: this._t(ziel === "folge" ? "secDocsNext" : "secDocs") }),
+      ziel === "folge" ? h("p", { class: "hint", text: this._t("docNextHint", { d: this._date(c.next.beginn) }) }) : null,
+      this._docRows(c, where),
+      items.length && pl.state === "none" ? h("p", { class: "hint", text: this._t("docOffline") }) : null,
+      this._docMessage(c, where),
+      canLink ? h("div", { class: "once-add" }, h("button", {
+        class: "btn", type: "button", onclick: () => this._openDoc(c, null, where),
+      }, icon("plus"), this._t(ziel === "folge" ? "docLinkNext" : "docLink"))) : null);
+  }
+
+  _docFail(c, text, key) {
+    this._docMsg = { key: key || this._docKey(c, this._docWhere("vertrag")), text };
     this._render();
   }
 
   /* preview in a new tab: the PDF is fetched with the HA login (the URL needs it), then shown from memory */
-  async _docOpen(c, item) {
+  async _docOpen(c, item, key) {
     this._docMsg = null;
-    if (typeof this._hass.fetchWithAuth !== "function") { this._docDownload(c, item); return; }
+    if (typeof this._hass.fetchWithAuth !== "function") { this._docDownload(c, item, key); return; }
     const win = window.open("", "_blank"); // opened right away, a later one would be blocked as a pop-up
     if (win) win.opener = null;
     try {
@@ -70,12 +100,12 @@ export default ({ h, icon, isNum, I18N }) => class {
     } catch (err) {
       if (win) win.close();
       this._docFail(c, err && (err.status === 413 || err.status === 415)
-        ? this._t("docTooLarge") : this._t("docOpenFailed", { m: this._errorText(err) }));
+        ? this._t("docTooLarge") : this._t("docOpenFailed", { m: this._errorText(err) }), key);
     }
   }
 
   /* download: Paperless-ngx Insights hands out a path that is valid for 30 seconds and bound to this login */
-  async _docDownload(c, item) {
+  async _docDownload(c, item, key) {
     this._docMsg = null;
     try {
       const res = await this._hass.callWS({
@@ -87,19 +117,26 @@ export default ({ h, icon, isNum, I18N }) => class {
       a.click();
       a.remove();
     } catch (err) {
-      this._docFail(c, this._t("docOpenFailed", { m: this._errorText(err) }));
+      this._docFail(c, this._t("docOpenFailed", { m: this._errorText(err) }), key);
     }
   }
 
-  _openDoc(c, index) {
+  _openDoc(c, index, where = { ziel: "vertrag" }) {
     this._closeFlow();
     const pl = this._pl || { entries: [] };
-    const item = index === null ? null : (c.dokumente || []).find((d) => d.index === index) || null;
+    const items = this._docItems(c, where);
+    const item = index === null ? null : items.find((d) => d.index === index) || null;
+    const term = where.ziel === "laufzeit" ? (c.historie || [])[where.laufzeit] || {} : null;
+    // the provider is a good first search: the one of the next contract, of the term, or of the contract
+    const provider = where.ziel === "folge" ? (c.next && c.next.anbieter) || c.anbieter : term ? term.anbieter || c.anbieter : c.anbieter;
+    const name = where.ziel === "folge"
+      ? `${c.title} · ${this._t("docForNext", { d: this._date(c.next.beginn) })}`
+      : term ? `${c.title} · ${this._date(term.beginn)} – ${term.ende ? this._date(term.ende) : "–"}` : c.title;
     this._dlg = {
-      mode: "doc", stage: "form", id: c.entry_id, name: c.title, index, item, flowId: null, asking: null, fields: [], values: {},
-      linked: new Set((c.dokumente || []).map((d) => `${d.paperless_entry}/${d.id}`)),
+      mode: "doc", stage: "form", id: c.entry_id, name, index, item, where, flowId: null, asking: null, fields: [], values: {},
+      linked: new Set(items.map((d) => `${d.paperless_entry}/${d.id}`)),
       entry: pl.entries.length ? pl.entries[0].entry_id : null,
-      text: index === null ? String(c.anbieter || "") : "", searchMode: "text",
+      text: index === null ? String(provider || "") : "", searchMode: "text",
       results: null, count: 0, page: 1, searching: false, picked: null, webUrl: null,
       label: item ? item.bezeichnung || "" : "", message: null,
     };
@@ -152,7 +189,7 @@ export default ({ h, icon, isNum, I18N }) => class {
         bezeichnung: label, web_url: it.web_url || null,
       };
     }
-    await this._callDoc(dlg, { type: "tariffy/dokument_save", entry_id: dlg.id, values, ...(dlg.index === null ? {} : { index: dlg.index }) });
+    await this._callDoc(dlg, { type: "tariffy/dokument_save", entry_id: dlg.id, values, ...dlg.where, ...(dlg.index === null ? {} : { index: dlg.index }) });
   }
 
   async _callDoc(dlg, message) {
@@ -180,7 +217,8 @@ export default ({ h, icon, isNum, I18N }) => class {
     const busy = dlg.stage === "saving";
     const pl = this._pl || { entries: [] };
     const body = [
-      h("h2", { id: "dlg-title", text: this._t(dlg.index === null ? "docTitleLink" : "docTitleEdit") }),
+      h("h2", { id: "dlg-title", text: this._t(dlg.index !== null ? "docTitleEdit"
+        : dlg.where.ziel === "folge" ? "docTitleLinkNext" : dlg.where.ziel === "laufzeit" ? "docTitleLinkTerm" : "docTitleLink") }),
       h("p", { class: "hint", text: dlg.name }),
     ];
     if (dlg.index === null) {
@@ -226,7 +264,7 @@ export default ({ h, icon, isNum, I18N }) => class {
       buttons.push(h("div", { class: "ask" },
         h("span", { text: this._t("docRemoveAsk") }),
         h("button", { class: "btn red", type: "button", disabled: busy ? "" : null, text: this._t("docRemoveYes"),
-          onclick: () => this._callDoc(dlg, { type: "tariffy/dokument_delete", entry_id: dlg.id, index: dlg.index }) }),
+          onclick: () => this._callDoc(dlg, { type: "tariffy/dokument_delete", entry_id: dlg.id, index: dlg.index, ...dlg.where }) }),
         h("button", { class: "btn", type: "button", text: this._t("actCancel"), onclick: () => { dlg.asking = null; this._renderDocDialog(); } })));
     } else {
       buttons.push(h("button", { class: "btn go", type: "button", disabled: busy || (dlg.index === null && !dlg.picked) ? "" : null,

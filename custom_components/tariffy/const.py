@@ -239,6 +239,9 @@ CONF_ICON = "icon"
 # {paperless_entry, id, titel, erstellt, bezeichnung, web_url}. Gespeichert wird nur der Verweis auf das
 # Dokument in Paperless-ngx (ueber die Integration "Paperless-ngx Insights"), nie das Dokument.
 CONF_DOKUMENTE = "_dokumente"
+# Verweise fuer den geplanten Folgevertrag: werden beim Wechsel zu den Verweisen des Vertrags, die bisherigen
+# gehen mit der alten Laufzeit in die Historie (Schluessel "dokumente" im Eintrag der Laufzeit)
+CONF_DOKUMENTE_FOLGE = "_dokumente_folge"
 DOKUMENTE_MAX = 30
 PAPERLESS_DOMAIN = "paperless_ngx_insights"
 

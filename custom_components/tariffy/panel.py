@@ -26,6 +26,8 @@ from homeassistant.loader import async_get_integration
 
 from . import dokumente, objekte as objekte_mod
 from .const import (
+    CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     CONF_OBJEKT,
     CONF_VERBRAUCH_SENSOR,
     DOMAIN,
@@ -200,7 +202,16 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     payload["hat_zaehler"] = bool(sensor_id)
     payload["verbrauch_einheit"] = "kWh" if str(unit or "").strip().lower() in ("wh", "mwh") else unit
     # verknuepfte Paperless-Dokumente: nur Verweise; Vorschau und Download prueft die Paperless-Integration
-    payload["dokumente"] = dokumente.payload(entry.data)
+    payload["dokumente"] = dokumente.payload(entry.data.get(CONF_DOKUMENTE))
+    # ... fuer den geplanten Folgevertrag (nur solange er geplant ist) und bei jeder frueheren Laufzeit
+    payload["dokumente_folge"] = (
+        dokumente.payload(entry.data.get(CONF_DOKUMENTE_FOLGE)) if dokumente.folge_geplant(entry) else []
+    )
+    payload["historie"] = [
+        {**term, dokumente.LAUFZEIT_KEY: dokumente.payload(term.get(dokumente.LAUFZEIT_KEY))}
+        if isinstance(term, dict) else term
+        for term in payload.get("historie") or []
+    ]
     # das Objekt, zu dem der Vertrag gehoert: das Panel zeigt jeweils die Vertraege eines Objekts
     payload["objekt_id"] = entry.data.get(CONF_OBJEKT)
     return payload

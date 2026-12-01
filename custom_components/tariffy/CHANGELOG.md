@@ -7,6 +7,16 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0-beta.1] - 2026-12-01
+
+### Geändert
+
+- **Verknüpfte Dokumente gehören zu einer Laufzeit.** Beim Tarifwechsel (automatisch oder "Jetzt wechseln"), beim Verlängern und beim Archivieren gehen die Dokumente des Vertrags jetzt mit der endenden Laufzeit in die Historie (Schlüssel `dokumente` der Laufzeit), statt am Vertrag zu bleiben; beim Wiederherstellen eines archivierten Vertrags kommen sie zurück. Die Historie zeigt sie unter ihrer Laufzeit mit Öffnen, Herunterladen und In Paperless öffnen; Administratoren können dort auch Dokumente zu einer früheren Laufzeit verknüpfen. Bearbeiten einer Laufzeit behält ihre Dokumente.
+
+### Hinzugefügt
+
+- **Dokumente für den geplanten Folgevertrag.** Solange ein Folgevertrag geplant ist, verknüpft der Block "Dokumente Folgevertrag" Dokumente für ihn (Suche mit dem neuen Anbieter vorbelegt; gespeichert als `_dokumente_folge`). Am Wechseltag werden sie die Dokumente des Vertrags. Wird der Plan verworfen, verschwinden ihre Verknüpfungen. WebSocket `tariffy/dokument_save` und `tariffy/dokument_delete` nehmen `ziel` (`vertrag`, `folge`, `laufzeit`) und `laufzeit` (Position der Laufzeit); ohne sie ändert sich nichts. Eine Sicherung darf jetzt eine Ebene tiefer sein (Historie > Laufzeit > Dokumente > Verweis).
+
 ## [1.44.2] - 2026-11-30
 
 ### Behoben

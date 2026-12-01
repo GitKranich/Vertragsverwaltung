@@ -509,17 +509,20 @@ async def ws_aussen_delete(hass: HomeAssistant, connection, msg: dict[str, Any])
         vol.Required("entry_id"): str,
         vol.Required("values"): HISTORY_VALUES,
         vol.Optional("index"): vol.All(int, vol.Range(min=0)),
+        vol.Optional("ziel", default=dokumente.ZIEL_VERTRAG): vol.In(dokumente.ZIELE),
+        vol.Optional("laufzeit"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
 async def ws_dokument_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Verknuepft ein Paperless-Dokument mit dem Vertrag oder aendert den Verweis."""
+    """Verknuepft ein Paperless-Dokument mit dem Vertrag, dem geplanten Folgevertrag oder einer frueheren
+    Laufzeit (ziel) oder aendert den Verweis."""
     entry = _loaded_entry(hass, msg["entry_id"])
     if entry is None:
         connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
         return
     try:
-        dokumente.save_dokument(hass, entry, msg["values"], msg.get("index"))
+        dokumente.save_dokument(hass, entry, msg["values"], msg.get("index"), msg["ziel"], msg.get("laufzeit"))
     except dokumente.DokumentError as err:
         connection.send_error(msg["id"], err.code, err.code)
         return
@@ -533,6 +536,8 @@ async def ws_dokument_save(hass: HomeAssistant, connection, msg: dict[str, Any])
         vol.Required("type"): "tariffy/dokument_delete",
         vol.Required("entry_id"): str,
         vol.Required("index"): vol.All(int, vol.Range(min=0)),
+        vol.Optional("ziel", default=dokumente.ZIEL_VERTRAG): vol.In(dokumente.ZIELE),
+        vol.Optional("laufzeit"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
@@ -543,7 +548,7 @@ async def ws_dokument_delete(hass: HomeAssistant, connection, msg: dict[str, Any
         connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
         return
     try:
-        dokumente.delete_dokument(hass, entry, msg["index"])
+        dokumente.delete_dokument(hass, entry, msg["index"], msg["ziel"], msg.get("laufzeit"))
     except dokumente.DokumentError as err:
         connection.send_error(msg["id"], err.code, err.code)
         return

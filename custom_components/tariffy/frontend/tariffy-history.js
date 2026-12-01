@@ -186,6 +186,7 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
   }
 
   _history() {
+    this._plLoad(); // the documents of the terms: open and download need Paperless-ngx Insights
     const archived = this._contracts.filter((c) => c.archiviert).sort((a, b) => a.title.localeCompare(b.title));
     const earlier = this._contracts.filter((c) => !c.archiviert && (c.historie || []).length)
       .sort((a, b) => a.title.localeCompare(b.title));
@@ -209,10 +210,22 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
         : cell(this._t("colTermCost"), this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 })),
       cell(this._t("colUsage"), isNum(t.verbrauch) ? `${t.geschaetzt ? "≈ " : ""}${this._num(t.verbrauch, 0)} ${this._unit(c)}` : "–"),
       cell(this._t("colTermBalance"), isNum(t.saldo) ? this._money(t.saldo, c.currency, { sign: true, digits: 2 }) : "–", tone(t.saldo)),
-      this._isAdmin ? h("td", { class: "act" }, h("button", {
-        class: "icon-btn", type: "button", title: this._t("termEdit"), "aria-label": this._t("termEdit"),
-        onclick: () => this._openTerm(c, index),
-      }, icon("edit"))) : null);
+      this._isAdmin ? h("td", { class: "act" }, h("span", { class: "acts" },
+        this._pl && this._pl.state === "ok" ? h("button", {
+          class: "icon-btn", type: "button", title: this._t("docLinkTerm"), "aria-label": this._t("docLinkTerm"),
+          onclick: () => this._openDoc(c, null, this._docWhere("laufzeit", index)),
+        }, icon("doc")) : null,
+        h("button", {
+          class: "icon-btn", type: "button", title: this._t("termEdit"), "aria-label": this._t("termEdit"),
+          onclick: () => this._openTerm(c, index),
+        }, icon("edit")))) : null);
+    // the documents of a term: a row of its own under it, over the whole width of the table
+    const termDocs = (c, t, index) => {
+      const where = this._docWhere("laufzeit", index);
+      if (!(t.dokumente || []).length && !this._docMessage(c, where)) return null;
+      return h("tr", { class: "sub doc-tr" }, h("td", { colspan: String(this._isAdmin ? 6 : 5) },
+        h("div", { class: "doc-term" }, h("span", { class: "lbl", text: this._t("secDocs") }), this._docRows(c, where), this._docMessage(c, where))));
+    };
     const contractBlock = (c) => h("div", { class: "hist", "data-id": c.entry_id },
       h("div", { class: "hist-head" },
         h("div", { class: `badge ${c.sparte}` }, this._icon(c)),
@@ -222,7 +235,8 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
         h("thead", {}, h("tr", {}, [this._t("colTerm"), this._t("colInstalment"), this._t("colTermCost"), this._t("colUsage"), this._t("colTermBalance")]
           .concat(this._isAdmin ? [""] : []).map((label) => h("th", { text: label })))),
         // newest first; `index` is the position in the stored list (oldest first), needed to edit a term
-        h("tbody", {}, (c.historie || []).map((t, index) => [t, index]).reverse().map(([t, index]) => termRow(c, t, index)))),
+        h("tbody", {}, (c.historie || []).map((t, index) => [t, index]).reverse()
+          .map(([t, index]) => [termRow(c, t, index), termDocs(c, t, index)]))),
       this._total(c) ? h("p", { class: "hint hist-total" }, `${this._t("totalCost")}: `,
         h("b", { text: this._total(c).value }), ` · ${this._total(c).since}`) : null,
       // the acknowledgements belong to the contract list; here only archiving and restoring

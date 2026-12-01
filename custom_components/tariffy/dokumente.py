@@ -14,7 +14,14 @@ from urllib.parse import urlsplit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_DOKUMENTE, DOKUMENTE_MAX
+from .const import (
+    CONF_BEGINN,
+    CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
+    CONF_HISTORIE,
+    DOKUMENTE_MAX,
+    NEXT_PREFIX,
+)
 
 ID_MAX = 2_147_483_647
 TITEL_MAX = 300
@@ -72,17 +79,76 @@ def _eintrag(values: dict[str, Any]) -> dict[str, Any]:
     return eintrag
 
 
-def liste(data: dict[str, Any]) -> list[dict[str, Any]]:
+# Wo ein Verweis liegt: beim laufenden Vertrag, beim geplanten Folgevertrag oder bei einer frueheren Laufzeit
+ZIEL_VERTRAG = "vertrag"
+ZIEL_FOLGE = "folge"
+ZIEL_LAUFZEIT = "laufzeit"
+ZIELE = (ZIEL_VERTRAG, ZIEL_FOLGE, ZIEL_LAUFZEIT)
+# Schluessel der Verweise im Eintrag einer Laufzeit der Historie
+LAUFZEIT_KEY = "dokumente"
+
+
+def _nur_verweise(items: Any) -> list[dict[str, Any]]:
+    return [item for item in items or [] if isinstance(item, dict)]
+
+
+def liste(data: dict[str, Any], key: str = CONF_DOKUMENTE) -> list[dict[str, Any]]:
     """Die gespeicherten Verweise (fehlerhafte Eintraege werden uebergangen)."""
-    return [item for item in data.get(CONF_DOKUMENTE) or [] if isinstance(item, dict)]
+    return _nur_verweise(data.get(key))
+
+
+def folge_geplant(entry: ConfigEntry) -> bool:
+    """Ist ein Folgevertrag geplant? (Ohne Wechseldatum speichert das Formular keinen Plan.)"""
+    return bool((entry.options or {}).get(NEXT_PREFIX + CONF_BEGINN))
+
+
+def _lesen(entry: ConfigEntry, ziel: str, laufzeit: int | None) -> list[dict[str, Any]]:
+    if ziel == ZIEL_FOLGE:
+        if not folge_geplant(entry):
+            raise DokumentError("no_plan")
+        return liste(entry.data, CONF_DOKUMENTE_FOLGE)
+    if ziel == ZIEL_LAUFZEIT:
+        historie = entry.data.get(CONF_HISTORIE) or []
+        if laufzeit is None or not 0 <= laufzeit < len(historie) or not isinstance(historie[laufzeit], dict):
+            raise DokumentError("not_found")
+        return _nur_verweise(historie[laufzeit].get(LAUFZEIT_KEY))
+    if ziel != ZIEL_VERTRAG:
+        raise DokumentError("invalid_ziel")
+    return liste(entry.data)
+
+
+def _schreiben(
+    hass: HomeAssistant, entry: ConfigEntry, ziel: str, laufzeit: int | None, dokumente: list[dict[str, Any]]
+) -> None:
+    data = dict(entry.data)
+    if ziel == ZIEL_LAUFZEIT:
+        historie = list(data.get(CONF_HISTORIE) or [])
+        term = {key: value for key, value in historie[laufzeit].items() if key != LAUFZEIT_KEY}
+        if dokumente:
+            term[LAUFZEIT_KEY] = dokumente
+        historie[laufzeit] = term
+        data[CONF_HISTORIE] = historie
+    else:
+        key = CONF_DOKUMENTE_FOLGE if ziel == ZIEL_FOLGE else CONF_DOKUMENTE
+        if dokumente:
+            data[key] = dokumente
+        else:
+            data.pop(key, None)
+    hass.config_entries.async_update_entry(entry, data=data)
 
 
 def save_dokument(
-    hass: HomeAssistant, entry: ConfigEntry, values: dict[str, Any], index: int | None = None
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    values: dict[str, Any],
+    index: int | None = None,
+    ziel: str = ZIEL_VERTRAG,
+    laufzeit: int | None = None,
 ) -> None:
-    """Verknuepft ein Dokument oder ersetzt einen Verweis (index)."""
+    """Verknuepft ein Dokument oder ersetzt einen Verweis (index) - beim laufenden Vertrag, beim
+    geplanten Folgevertrag oder bei einer frueheren Laufzeit."""
     eintrag = _eintrag(values)
-    dokumente = liste(entry.data)
+    dokumente = _lesen(entry, ziel, laufzeit)
     if index is not None and not 0 <= index < len(dokumente):
         raise DokumentError("not_found")
     for position, item in enumerate(dokumente):
@@ -97,24 +163,31 @@ def save_dokument(
         dokumente.append(eintrag)
     else:
         dokumente[index] = eintrag
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_DOKUMENTE: dokumente})
+    _schreiben(hass, entry, ziel, laufzeit, dokumente)
 
 
-def delete_dokument(hass: HomeAssistant, entry: ConfigEntry, index: int) -> None:
+def delete_dokument(
+    hass: HomeAssistant, entry: ConfigEntry, index: int, ziel: str = ZIEL_VERTRAG, laufzeit: int | None = None
+) -> None:
     """Entfernt einen Verweis (das Dokument in Paperless bleibt unberuehrt)."""
-    dokumente = liste(entry.data)
+    dokumente = _lesen(entry, ziel, laufzeit)
     if not 0 <= index < len(dokumente):
         raise DokumentError("not_found")
     del dokumente[index]
-    data = dict(entry.data)
-    if dokumente:
-        data[CONF_DOKUMENTE] = dokumente
-    else:
-        data.pop(CONF_DOKUMENTE, None)
-    hass.config_entries.async_update_entry(entry, data=data)
+    _schreiben(hass, entry, ziel, laufzeit, dokumente)
 
 
-def payload(data: dict[str, Any]) -> list[dict[str, Any]]:
+def payload(items: Any) -> list[dict[str, Any]]:
     """Die Verweise fuer das Panel, nach Datum (neueste zuerst), mit ihrer Position."""
-    eintraege = [{**item, "index": position} for position, item in enumerate(liste(data))]
+    eintraege = [{**item, "index": position} for position, item in enumerate(_nur_verweise(items))]
     return sorted(eintraege, key=lambda item: str(item.get("erstellt") or ""), reverse=True)
+
+
+def in_laufzeit(term: dict[str, Any], dokumente: list[dict[str, Any]]) -> dict[str, Any]:
+    """Legt die Verweise des endenden Vertrags in den Eintrag seiner Laufzeit (zu denen, die schon dort sind)."""
+    if not dokumente:
+        return term
+    vorhanden = _nur_verweise(term.get(LAUFZEIT_KEY))
+    schon = {(item.get("paperless_entry"), item.get("id")) for item in vorhanden}
+    neu = [item for item in dokumente if (item.get("paperless_entry"), item.get("id")) not in schon]
+    return {**term, LAUFZEIT_KEY: (vorhanden + neu)[: DOKUMENTE_MAX * 2]}

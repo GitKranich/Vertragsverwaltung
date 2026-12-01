@@ -21,8 +21,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import coordinator as coord
+from . import coordinator as coord, dokumente
 from .const import (
+    CONF_DOKUMENTE,
     CONF_ABSCHLAG,
     CONF_ANBIETER,
     CONF_ARBEITSPREIS,
@@ -243,6 +244,8 @@ async def async_save_term(
         old = historie[index]
         if old.get("archiviert"):  # die Markierung des Archivierens bleibt erhalten
             term["archiviert"] = True
+        if old.get(dokumente.LAUFZEIT_KEY):  # und die Dokumente dieser Laufzeit
+            term[dokumente.LAUFZEIT_KEY] = old[dokumente.LAUFZEIT_KEY]
         historie[index] = term
     else:
         if len(historie) >= HISTORIE_MAX:
@@ -276,6 +279,8 @@ _RENEW_RESET = (
     "_abschlag_warnung_notify_gesendet",
     CONF_ARCHIVIERT,
     CONF_ERSTE_ZAHLUNG,
+    # die Dokumente gehoeren zur bisherigen Laufzeit: sie gehen mit ihr in die Historie
+    CONF_DOKUMENTE,
 )
 
 
@@ -306,7 +311,9 @@ async def async_renew(hass: HomeAssistant, entry: ConfigEntry, values: dict[str,
             raise HistoryError("invalid_dates") from err
 
     historie = list(entry.data.get(CONF_HISTORIE) or [])
-    historie.append(coordinator._historie_eintrag(dt_util.now().date()))
+    historie.append(
+        dokumente.in_laufzeit(coordinator._historie_eintrag(dt_util.now().date()), dokumente.liste(entry.data))
+    )
     data = {key: value for key, value in entry.data.items() if key not in _RENEW_RESET}
     if erste not in (None, ""):
         data[CONF_ERSTE_ZAHLUNG] = erste
@@ -354,7 +361,9 @@ async def _renew_kredit(hass: HomeAssistant, entry: ConfigEntry, values: dict[st
             raise HistoryError("invalid_dates") from err
 
     historie = list(entry.data.get(CONF_HISTORIE) or [])
-    historie.append(coordinator._historie_eintrag(dt_util.now().date()))
+    historie.append(
+        dokumente.in_laufzeit(coordinator._historie_eintrag(dt_util.now().date()), dokumente.liste(entry.data))
+    )
     reset = (*_RENEW_RESET, CONF_SOLLZINS, CONF_EFFEKTIVZINS, CONF_KREDIT_RATE, CONF_SCHLUSSRATE)
     data = {key: value for key, value in entry.data.items() if key not in reset}
     data.update(

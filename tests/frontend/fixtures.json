@@ -46,6 +46,7 @@
           "web_url": "http://paperless.local:8000"
         }
       ],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 55.0,
       "einmalposten": [
@@ -82,6 +83,7 @@
           "anbieter": "Stadtwerke Nord",
           "arbeitspreis": 0.2815,
           "beginn": "2024-01-01",
+          "dokumente": [],
           "ende": "2024-12-31",
           "grundpreis": 10.9,
           "kosten": 1042.5,
@@ -97,6 +99,16 @@
           "anbieter": "Stadtwerke Nord",
           "arbeitspreis": 0.2977,
           "beginn": "2025-01-01",
+          "dokumente": [
+            {
+              "bezeichnung": "Jahresabrechnung",
+              "erstellt": "2026-01-20",
+              "id": 1102,
+              "index": 0,
+              "paperless_entry": "01PAPERLESS",
+              "titel": "Stadtwerke Nord Jahresabrechnung 2025"
+            }
+          ],
           "ende": "2025-12-31",
           "grundpreis": 11.51,
           "kosten": 1166.2,
@@ -208,6 +220,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -337,6 +350,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -457,6 +471,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -577,6 +592,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -697,6 +713,16 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [
+        {
+          "bezeichnung": "Auftragsbestätigung",
+          "erstellt": "2026-06-30",
+          "id": 1310,
+          "index": 0,
+          "paperless_entry": "01PAPERLESS",
+          "titel": "Mobil Plus Auftragsbestätigung"
+        }
+      ],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -824,6 +850,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -849,6 +876,7 @@
           "anbieter": "Stadtwerke Süd",
           "arbeitspreis": 0.31,
           "beginn": "2022-01-01",
+          "dokumente": [],
           "ende": "2023-12-31",
           "grundpreis": 9.5,
           "kosten": 820.0,
@@ -865,6 +893,7 @@
           "arbeitspreis": 0.29,
           "archiviert": true,
           "beginn": "2024-01-01",
+          "dokumente": [],
           "ende": "2025-12-31",
           "grundpreis": 10.0,
           "kosten": 905.4,
@@ -976,6 +1005,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],
@@ -1225,6 +1255,7 @@
       "bonus": null,
       "currency": "EUR",
       "dokumente": [],
+      "dokumente_folge": [],
       "effektiver_arbeitspreis": null,
       "einmal_summe": 0.0,
       "einmalposten": [],

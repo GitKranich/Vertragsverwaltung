@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import abfall as abfall_mod, abfallkalender, loan
+from . import abfall as abfall_mod, abfallkalender, dokumente as dokumente_mod, loan
 from .objekte import cached as objekte_cache
 from .const import (
     BASIS_FELDER,
@@ -60,6 +60,7 @@ from .const import (
     CONF_GRUNDPREIS,
     CONF_AUSSENZAEHLER,
     CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     CONF_EINMALPOSTEN,
     CONF_ICON,
     CONF_PREISAENDERUNGEN,
@@ -691,15 +692,19 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._dismiss_notifications()
         heute = dt_util.now().date()
         historie = list(self.entry.data.get(CONF_HISTORIE) or [])
-        historie.append({**self._historie_eintrag(heute), "archiviert": True})
-        self.hass.config_entries.async_update_entry(
-            self.entry,
-            data={
-                **self.entry.data,
-                CONF_ARCHIVIERT: heute.isoformat(),
-                CONF_HISTORIE: historie[-HISTORIE_MAX:],
-            },
+        # die verknuepften Dokumente gehen mit der Laufzeit ins Archiv (beim Wiederherstellen kommen sie zurueck)
+        historie.append(
+            dokumente_mod.in_laufzeit(
+                {**self._historie_eintrag(heute), "archiviert": True}, dokumente_mod.liste(self.entry.data)
+            )
         )
+        data = {
+            **self.entry.data,
+            CONF_ARCHIVIERT: heute.isoformat(),
+            CONF_HISTORIE: historie[-HISTORIE_MAX:],
+        }
+        data.pop(CONF_DOKUMENTE, None)
+        self.hass.config_entries.async_update_entry(self.entry, data=data)
         # sofort neu berechnen (async_request_refresh waere entprellt)
         await self.async_refresh()
 
@@ -710,7 +715,15 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         historie = list(data.get(CONF_HISTORIE) or [])
         for position in range(len(historie) - 1, -1, -1):
             if historie[position].get("archiviert"):
-                del historie[position]  # der Eintrag, den das Archivieren angelegt hat
+                # der Eintrag, den das Archivieren angelegt hat; seine Dokumente gehoeren wieder zum Vertrag
+                zurueck = dokumente_mod.liste(historie[position], dokumente_mod.LAUFZEIT_KEY)
+                if zurueck:
+                    vorhanden = dokumente_mod.liste(data)
+                    schon = {(item.get("paperless_entry"), item.get("id")) for item in vorhanden}
+                    data[CONF_DOKUMENTE] = vorhanden + [
+                        item for item in zurueck if (item.get("paperless_entry"), item.get("id")) not in schon
+                    ]
+                del historie[position]
                 break
         if historie:
             data[CONF_HISTORIE] = historie
@@ -734,8 +747,15 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not nxt:
             return
         historie = list(self.entry.data.get(CONF_HISTORIE) or [])
+        # die Dokumente des endenden Vertrags gehoeren zu seiner Laufzeit: sie gehen mit ihr in die Historie
+        bisherige = dokumente_mod.liste(self.entry.data)
         if not self.entry.data.get(CONF_ARCHIVIERT):  # sonst steht die Laufzeit schon drin
-            historie.append(self._historie_eintrag(dt_util.now().date()))
+            historie.append(dokumente_mod.in_laufzeit(self._historie_eintrag(dt_util.now().date()), bisherige))
+        elif bisherige:  # nach dem Archivieren noch verknuepft: zum archivierten Eintrag
+            for position in range(len(historie) - 1, -1, -1):
+                if historie[position].get("archiviert"):
+                    historie[position] = dokumente_mod.in_laufzeit(historie[position], bisherige)
+                    break
         new_data: dict[str, Any] = {
             CONF_HISTORIE: historie[-HISTORIE_MAX:],
             CONF_SPARTE: self.entry.data.get(CONF_SPARTE),
@@ -757,10 +777,10 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if self.entry.data.get(CONF_AUSSENZAEHLER)
                 else {}
             ),
-            # verknuepfte Dokumente gehoeren zum Vertrag (alter und neuer Vertrag, Preisbriefe, ...)
+            # die fuer den Folgevertrag hinterlegten Dokumente sind ab jetzt die des Vertrags
             **(
-                {CONF_DOKUMENTE: self.entry.data[CONF_DOKUMENTE]}
-                if self.entry.data.get(CONF_DOKUMENTE)
+                {CONF_DOKUMENTE: dokumente_mod.liste(self.entry.data, CONF_DOKUMENTE_FOLGE)}
+                if dokumente_mod.liste(self.entry.data, CONF_DOKUMENTE_FOLGE)
                 else {}
             ),
             # das eigene Icon gehoert zum Vertrag
@@ -1482,6 +1502,12 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             nxt = {}
 
         data = dict(self.entry.data)
+
+        # Dokumente fuer einen Folgevertrag, dessen Plan verworfen wurde: die Verweise gehen mit dem Plan
+        if CONF_DOKUMENTE_FOLGE in data and not dokumente_mod.folge_geplant(self.entry):
+            _LOGGER.info("Tariffy '%s': Plan verworfen, Dokument-Verweise des Folgevertrags entfernt", self.entry.title)
+            data.pop(CONF_DOKUMENTE_FOLGE)
+            self.hass.config_entries.async_update_entry(self.entry, data=data)
 
         # Rueckwaertskompatibilitaet: alte Sparten-Werte migrieren
         if data.get(CONF_SPARTE) in SPARTEN_MIGRATION:
