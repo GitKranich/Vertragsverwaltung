@@ -7,6 +7,14 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0-beta.2] - 2026-12-03
+
+### Hinzugefügt
+
+- **Statistik für Strom-, Gas- und Wasserverträge** oben in den Vertragsdetails (Reiter Verträge): drei Ringe (Durchschnittsverbrauch und -kosten pro Tag, Woche, Monat oder Jahr im Vergleich zur vorigen Laufzeit; Verbrauch und Kosten bisher in dieser Laufzeit; geschätzter Restverbrauch mit seinen Kosten), Balken für die geleisteten Vorauszahlungen (mit Neukundenbonus), die verbrauchsabhängigen Kosten mit dem Arbeitspreis, die Grundgebühren der Laufzeit und die erwartete Rückerstattung oder Nachzahlung, der empfohlene monatliche Abschlag und ein Kostenüberblick über alle Laufzeiten (die laufende hochgerechnet bis zum Ende) mit der Veränderung des Verbrauchs je Tag gegenüber der vorigen Laufzeit.
+- Neue Werte für das Panel: `kosten_prognose_gesamt` (Kosten bis Vertragsende, ohne Bonus), `grundkosten_bisher` und `grundkosten_gesamt` (Grundpreis-Anteil). Die Sensoren bleiben unverändert.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0-beta.1] - 2026-12-01
 
 ### Geändert

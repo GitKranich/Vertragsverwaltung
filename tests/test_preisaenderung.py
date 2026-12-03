@@ -101,6 +101,10 @@ async def test_costs_balance_and_forecast_use_each_period_with_its_prices(
     assert d["abschlag_anpassung_empfohlen"] == pytest.approx(
         (geschaetzt - gezahlt) / (laufzeit - m1 - m2), abs=0.01
     )
+    # Statistik im Panel: Kosten bis Vertragsende und der Grundpreis-Anteil, je Abschnitt mit seinem Grundpreis
+    assert d["kosten_prognose_gesamt"] == pytest.approx(geschaetzt, abs=0.01)
+    assert d["grundkosten_bisher"] == pytest.approx(11.51 * m1 + 13.0 * m2, abs=0.01)
+    assert d["grundkosten_gesamt"] == pytest.approx(11.51 * m1 + 13.0 * (laufzeit - m1), abs=0.01)
     assert d["preisaenderungen"][0]["status"] == "aktiv"
     assert d["preis_basis"] == {"arbeitspreis": 0.2977, "grundpreis": 11.51, "abschlag": 40.0}
 

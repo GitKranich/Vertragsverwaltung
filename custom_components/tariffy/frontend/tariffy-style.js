@@ -339,6 +339,50 @@ details[open] summary .caret svg { transform: rotate(90deg); }
 .state h2 { color: var(--text); margin: 0 0 6px; }
 .state a { color: var(--blue); font-weight: 600; }
 
+/* statistics of a metered contract (tariffy-statistik.js) */
+.stat-sec { grid-column: 1 / -1; }
+.stat-rings { display: flex; flex-wrap: wrap; gap: 16px 28px; margin: 8px 0 16px; }
+.stat-ring { display: flex; flex-direction: column; align-items: center; width: 136px; text-align: center; font-size: 12px; color: var(--muted); }
+.sring { position: relative; width: 124px; height: 124px; }
+.sring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.sring .track { stroke: rgba(var(--w),.08); }
+.sring .arc { stroke: var(--green); stroke-linecap: round; }
+.sring .arc.over { stroke: var(--orange); }
+.sring .arc.rest { stroke: var(--blue); }
+.sring .c { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; }
+.sring .c b { font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.sring .c span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat-ring .cap { margin-top: 6px; line-height: 1.35; }
+.stat-pick { margin-top: 6px; font: inherit; font-size: 12px; padding: 4px 8px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.stat-pick option { background: var(--option-bg); color: var(--text); }
+.stat-bars { display: grid; gap: 12px; max-width: 720px; }
+.stat-bar { font-size: 13px; }
+.stat-bar .note2 { grid-column: 2; text-align: right; }
+.bar .tr.multi { display: flex; height: 9px; }
+.bar .tr.multi .fl { border-radius: 0; }
+.fl.bonus { background: var(--green); opacity: .55; }
+.fl.paid { background: var(--orange); }
+.fl.usage { background: var(--c-streaming); }
+.fl.base { background: var(--blue); }
+.fl.refund { background: var(--green); }
+.fl.due { background: var(--red); }
+.stat-advice { margin-top: 4px; font-size: 14px; color: var(--text); }
+.stat-terms { display: grid; gap: 8px; margin-top: 18px; max-width: 720px; }
+.stat-sub { font-size: 13px; font-weight: 600; color: var(--muted); }
+.st-row { display: grid; grid-template-columns: auto 64px minmax(60px, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: 13px; }
+.st-row.cur { border-color: rgba(var(--w),.16); }
+.st-row .per { display: grid; font-variant-numeric: tabular-nums; }
+.st-row .chg { display: grid; justify-items: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.st-row .chg .arr { font-size: 20px; line-height: 1; }
+.st-row .chg.up .arr { color: var(--red); } .st-row .chg.down .arr { color: var(--green); }
+.st-row .tr { display: flex; height: 8px; border-radius: 4px; background: rgba(var(--w),.07); overflow: hidden; }
+.st-row .tr .fl { display: block; height: 100%; background: var(--green); }
+.st-row .tr .fl.proj { opacity: .35; }
+.st-row .val { display: grid; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.st-row .val b { color: var(--text); }
+.st-row .val .t2 { font-size: 11px; }
+
 @container (max-width: 760px) {
   .wrap { padding: 12px 12px 32px; }
   .top { gap: 10px; }
@@ -378,6 +422,12 @@ details[open] summary .caret svg { transform: rotate(90deg); }
   td.rec { flex-wrap: wrap; }
   td.rec .t2 { flex-basis: 100%; text-align: right; margin-top: 2px; }
   .detail { grid-template-columns: 1fr; gap: 6px; padding: 0 14px 14px; }
+  .stat-rings { gap: 12px; justify-content: space-around; }
+  .stat-ring { width: 104px; }
+  .sring { width: 100px; height: 100px; }
+  .sring .c b { font-size: 12px; } .sring .c span { font-size: 12px; }
+  .st-row { grid-template-columns: auto 48px 1fr; gap: 8px 10px; }
+  .st-row .tr { grid-column: 1 / -1; grid-row: 2; }
   summary { padding: 12px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

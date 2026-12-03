@@ -286,6 +286,14 @@ export const I18N = {
     abfallArt: {
       rest: "Residual waste", bio: "Bio waste", papier: "Paper", gelb: "Yellow bin / packaging", glas: "Glass", other: "Other",
     },
+    // statistics of a metered contract (tariffy-statistik.js)
+    secStats: "Statistics", statPick: "Period", cent: "ct",
+    statPer: { day: "per day", week: "per week", month: "per month", year: "per year" },
+    statPrev: "previous term: {v}", statSoFar: "so far for {from} – {to}", statRest: "remaining consumption, estimated",
+    statPaid: "Instalments paid", statBonusPaid: "Bonus + instalments paid", statUsage: "Consumption-based costs, unit price",
+    statBase: "Base fees for the term", statRefund: "Expected refund", statDue: "Expected back payment",
+    statAdvice: "Recommended monthly instalment: {v} instead of {a}", statTerms: "Cost overview per term",
+    statProjected: "projected", statChange: "Consumption per day compared with the term before",
   },
   de: {
     overview: "Übersicht", costs: "Kosten", contracts: "Verträge",
@@ -573,5 +581,13 @@ export const I18N = {
     abfallArt: {
       rest: "Restmüll", bio: "Biomüll", papier: "Papier", gelb: "Gelbe Tonne / Verpackungen", glas: "Glas", other: "Sonstiges",
     },
+    // Statistik eines Verbrauchsvertrags (tariffy-statistik.js)
+    secStats: "Statistik", statPick: "Zeitraum", cent: "Cent",
+    statPer: { day: "pro Tag", week: "pro Woche", month: "pro Monat", year: "pro Jahr" },
+    statPrev: "vorige Laufzeit: {v}", statSoFar: "bisher für {from} – {to}", statRest: "Restverbrauch geschätzt",
+    statPaid: "Geleistete Vorauszahlungen", statBonusPaid: "Bonus + geleistete Vorauszahlungen", statUsage: "Verbrauchsabhängige Kosten, Arbeitspreis",
+    statBase: "Grundgebühren für den Vertragszeitraum", statRefund: "Rückerstattung (erwartet)", statDue: "Nachzahlung (erwartet)",
+    statAdvice: "Empfohlener monatlicher Abschlag: {v} anstelle {a}", statTerms: "Kostenüberblick je Laufzeit",
+    statProjected: "hochgerechnet", statChange: "Verbrauch je Tag im Vergleich zur vorigen Laufzeit",
   },
 };
