@@ -149,7 +149,7 @@ def long_names(browser, base: str) -> None:
 
 
 # buttons of the details that open a dialog (not the cells of the heatmap and the switches of the statistics)
-DETAIL_BUTTONS = ".detail button:not(.hm-c):not(.stat-more)"
+DETAIL_BUTTONS = ".detail button:not(.hm-c):not(.stat-more):not(.stat-ctl button)"
 
 
 def dialogs(browser, base: str) -> None:
@@ -304,7 +304,7 @@ def statistik(browser, base: str) -> None:
         page.evaluate(f"() => {root}.querySelector('details[data-id=\"contract-1\"] summary').click()")
         page.wait_for_timeout(400)
         check(shadow_count(page, f"{ONE} .stat-sec .sring") == 3, f"statistics {query}: three rings")
-        check(shadow_count(page, f"{ONE} .stat-sec .stat-plot") == 2, f"statistics {query}: two charts")
+        check(shadow_count(page, f"{ONE} .stat-charts .stat-plot") == 2, f"statistics {query}: two charts")
         cells = shadow_count(page, f"{ONE} .stat-sec .hm-c:not(.none)")
         check(cells > 12, f"statistics {query}: heatmap with {cells} months")
         page.evaluate(f"() => {root}.querySelectorAll('[data-id=\"contract-1\"] .stat-sec .hm-c:not(.none)')[2].click()")
@@ -313,8 +313,18 @@ def statistik(browser, base: str) -> None:
         page.evaluate(f"""() => {{ const s = {root}.querySelector('[data-id="contract-1"] .stat-sec .stat-head select');
           s.value = '2025'; s.dispatchEvent(new Event('change')); }}""")
         page.wait_for_timeout(100)
-        check(shadow_count(page, f"{ONE} .stat-sec .stat-plot") == 2, f"statistics {query}: a year can be picked")
+        check(shadow_count(page, f"{ONE} .stat-charts .stat-plot") == 2, f"statistics {query}: a year can be picked")
         check(shadow_count(page, f"{ONE} .stat-sec .st-row") >= 2, f"statistics {query}: cost overview per term")
+        for kind, least in (("jahr", 2), ("monat", 12), ("woche", 12), ("laufzeit", 2)):
+            page.evaluate(f"""() => {{ const s = {root}.querySelector('[data-id="contract-1"] .stat-terms select');
+              s.value = '{kind}'; s.dispatchEvent(new Event('change')); }}""")
+            page.wait_for_timeout(80)
+            rows = shadow_count(page, f"{ONE} .stat-terms .st-row")
+            check(rows >= least, f"statistics {query}: cost overview '{kind}' with {rows} rows")
+            check(shadow_count(page, f"{ONE} .stat-terms .stat-plot") == 1, f"statistics {query}: cost development '{kind}'")
+        page.evaluate(f"() => {root}.querySelectorAll('[data-id=\"contract-1\"] .stat-ctl .seg button')[1].click()")
+        page.wait_for_timeout(80)
+        check(shadow_count(page, f"{ONE} .stat-ctl .seg button.on") == 1, f"statistics {query}: change of the cost can be chosen")
         check(not errors, f"statistics {query}: no browser error {errors}")
         page.close()
     page, errors = open_page(browser, f"{base}?lang=de&verlauf=none")

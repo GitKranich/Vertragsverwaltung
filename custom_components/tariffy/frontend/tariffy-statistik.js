@@ -269,6 +269,11 @@ export default ({ h, svg, isNum, METERED }) => class {
     return a && b && b >= a ? Math.round((b - a) / DAY) + 1 : null;
   }
 
+  /* a local date as "YYYY-MM-DD" (an ISO string of the Date would give the day before east of UTC) */
+  _statIso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
   _statShortDate(iso) {
     const d = this._parse(iso);
     return d ? new Intl.DateTimeFormat(this._locale, { day: "2-digit", month: "2-digit", year: "2-digit" }).format(d) : "–";
@@ -404,11 +409,11 @@ export default ({ h, svg, isNum, METERED }) => class {
     if (c.beginn) {
       const projected = isNum(c.verbrauch_hochgerechnet) && c.ende;
       rows.push({
-        current: true, beginn: c.beginn, ende: c.ende,
+        current: true, beginn: c.beginn, ende: c.ende, label: null,
         verbrauch: projected ? c.verbrauch_hochgerechnet : c.verbrauch_bisher,
         kosten: projected && isNum(c.kosten_prognose_gesamt) ? c.kosten_prognose_gesamt : c.kosten_bisher,
-        bisher: c.verbrauch_bisher, projected: Boolean(projected),
-        days: projected ? this._statDays(c.beginn, c.ende) : this._statDays(c.beginn, new Date(this._today() - DAY).toISOString().slice(0, 10)),
+        bisher: c.verbrauch_bisher, bisherKosten: c.kosten_bisher, projected: Boolean(projected),
+        days: projected ? this._statDays(c.beginn, c.ende) : this._statDays(c.beginn, this._statIso(new Date(this._today() - DAY))),
       });
     }
     const own = (t) => !t.sparte || t.sparte === c.sparte || (METERED.has(t.sparte) && METERED.has(c.sparte));
@@ -421,37 +426,175 @@ export default ({ h, svg, isNum, METERED }) => class {
     return rows.concat(earlier);
   }
 
+  /* calendar years, months or weeks from tariffy/verlauf (newest first), in the shape of the term rows */
+  _statPeriodRows(c, kind) {
+    const vl = (this._vl || {})[c.entry_id];
+    const list = vl && vl.data && vl.data.perioden ? vl.data.perioden[kind] || [] : null;
+    if (list === null) return null;
+    const today = this._today();
+    const yesterday = this._statIso(new Date(today - DAY));
+    return list.map((p, i) => {
+      const projected = kind === "jahr" && isNum(p.prognose_verbrauch);
+      const to = p.teil && p.bis > yesterday ? (p.von > yesterday ? p.von : yesterday) : p.bis;
+      return {
+        current: i === 0 && p.bis >= this._statIso(today), beginn: p.von, ende: p.bis, label: this._statPeriodLabel(kind, p),
+        verbrauch: projected ? p.prognose_verbrauch : p.verbrauch, kosten: projected ? p.prognose_kosten : p.kosten,
+        bisher: p.verbrauch, bisherKosten: p.kosten, projected, teil: p.teil && !projected,
+        days: projected ? this._statDays(p.von, p.bis) : this._statDays(p.von, to),
+      };
+    });
+  }
+
+  _statPeriodLabel(kind, p) {
+    const d = this._parse(p.von);
+    if (!d) return "–";
+    if (kind === "jahr") return [String(d.getFullYear())];
+    if (kind === "monat") return [new Intl.DateTimeFormat(this._locale, { month: "long" }).format(d), String(d.getFullYear())];
+    // ISO week: the Thursday of the week decides the year
+    const thu = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3);
+    const jan4 = new Date(thu.getFullYear(), 0, 4);
+    const week = 1 + Math.round(((thu - jan4) / DAY - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+    const fmt = new Intl.DateTimeFormat(this._locale, { day: "2-digit", month: "2-digit" });
+    return [this._t("statWeek", { n: String(week) }), `${fmt.format(d)}–${fmt.format(this._parse(p.bis))}`];
+  }
+
+  /* the cost overview: per term or per calendar year, month or week, with the change against the period before
+   * (consumption or cost per day) and the cost development as a chart */
   _statTerms(c) {
-    const rows = this._statRows(c);
-    if (rows.length < 2 && !(rows[0] && rows[0].projected)) return null;
+    const kinds = ["laufzeit", "jahr", "monat", "woche"];
+    const kind = kinds.includes(this._statPeriod) ? this._statPeriod : "laufzeit";
+    const cmp = this._statCmp === "kosten" ? "kosten" : "verbrauch";
+    let rows = kind === "laufzeit" ? this._statRows(c) : this._statPeriodRows(c, kind);
+    const termRows = kind === "laufzeit" ? rows : this._statRows(c);
+    if (kind === "laufzeit" && rows.length < 2 && !(rows[0] && rows[0].projected)) return null;
+    const labels = this._t("statPeriods");
+    const select = h("select", {
+      class: "stat-pick", "aria-label": this._t("statPeriodPick"),
+      onchange: (ev) => { this._statPeriod = ev.target.value; this._statAll = false; this._render(); },
+    }, kinds.map((k) => h("option", { value: k, text: labels[k] || k, selected: k === kind ? "" : null })));
+    const toggle = h("div", { class: "seg", role: "group" }, [["verbrauch", "statCmpUse"], ["kosten", "statCmpCost"]].map(([key, label]) => h("button", {
+      class: cmp === key ? "on" : "", type: "button", "aria-pressed": String(cmp === key), text: this._t(label),
+      onclick: () => { this._statCmp = key; this._render(); },
+    })));
+    const head = h("div", { class: "stat-head" }, h("span", { class: "stat-sub", text: this._t("statTerms") }), h("div", { class: "stat-ctl" }, toggle, select));
+    if (rows === null) {
+      if (this._open.has(c.entry_id)) this._statLoad(c);
+      return h("div", { class: "stat-terms" }, head, h("div", { class: "hint", text: this._t("statLoading") }));
+    }
+    if (!rows.length) return h("div", { class: "stat-terms" }, head, h("div", { class: "hint", text: this._t("statNoPeriods") }));
     const unit = this._unit(c);
-    const max = Math.max(0, ...rows.map((r) => (isNum(r.verbrauch) ? r.verbrauch : 0)));
-    const list = rows.map((r, i) => {
-      // change of the consumption per day against the term before (terms of different length stay comparable)
-      const before = rows.slice(i + 1).find((o) => isNum(o.verbrauch) && o.days);
+    const value = (r) => (cmp === "kosten" ? r.kosten : r.verbrauch);
+    const max = Math.max(0, ...rows.map((r) => (isNum(value(r)) ? value(r) : 0)));
+    const many = rows.length > 12 && !this._statAll;
+    const shown = many ? rows.slice(0, 12) : rows;
+    const list = shown.map((r, i) => {
+      // change per day against the period before (periods of different length stay comparable)
+      const before = rows.slice(i + 1).find((o) => isNum(value(o)) && o.days);
       let change = null;
-      if (before && isNum(r.verbrauch) && r.days) {
-        const a = r.verbrauch / r.days;
-        const b = before.verbrauch / before.days;
+      if (before && isNum(value(r)) && r.days) {
+        const a = value(r) / r.days;
+        const b = value(before) / before.days;
         if (b > 0) change = (a / b - 1) * 100;
       }
       const dir = change === null ? null : change > 0.5 ? "up" : change < -0.5 ? "down" : "same";
       const pct = (v) => (max > 0 && isNum(v) ? Math.max(0, Math.min(100, (v / max) * 100)) : 0);
-      const solid = r.current && r.projected ? r.bisher : r.verbrauch;
+      const solid = r.projected ? (cmp === "kosten" ? r.bisherKosten : r.bisher) : value(r);
+      const avg = isNum(r.kosten) && isNum(r.verbrauch) && r.verbrauch > 0 ? r.kosten / r.verbrauch : null;
+      const per = r.label
+        ? h("div", { class: "per" }, r.label.map((t) => h("span", { text: t })))
+        : h("div", { class: "per" }, h("span", { text: `${this._statShortDate(r.beginn)} –` }), h("span", { text: r.ende ? this._statShortDate(r.ende) : "…" }));
       return h("div", { class: `st-row${r.current ? " cur" : ""}` },
-        h("div", { class: "per" }, h("span", { text: `${this._statShortDate(r.beginn)} –` }), h("span", { text: r.ende ? this._statShortDate(r.ende) : "…" })),
+        per,
         h("div", {
-          class: `chg ${dir || ""}`, title: change === null ? null : this._t("statChange"),
+          class: `chg ${dir || ""}`, title: change === null ? null : this._t(cmp === "kosten" ? "statChangeCost" : "statChange"),
         }, dir ? h("span", { class: "arr", text: dir === "up" ? "↗" : dir === "down" ? "↘" : "→" }) : null,
-        change === null ? null : h("span", { text: `${change > 0 ? "+" : ""}${this._num(change, 0)} %` })),
+        change === null ? null : h("span", { text: `${Math.round(change) > 0 ? "+" : ""}${this._num(Math.round(change) || 0, 0)} %` })),
         h("div", { class: "tr" },
           h("span", { class: "fl", style: `width:${pct(solid).toFixed(1)}%` }),
-          r.current && r.projected ? h("span", { class: "fl proj", style: `width:${Math.max(0, pct(r.verbrauch) - pct(solid)).toFixed(1)}%` }) : null),
+          r.projected ? h("span", { class: "fl proj", style: `width:${Math.max(0, pct(value(r)) - pct(solid)).toFixed(1)}%` }) : null),
         h("div", { class: "val" },
           h("b", { text: isNum(r.verbrauch) ? `${this._num(r.verbrauch, 0)} ${unit}` : "–" }),
           h("span", { text: isNum(r.kosten) ? this._money(r.kosten, c.currency, { digits: 2 }) : "–" }),
-          r.current && r.projected ? h("span", { class: "t2", text: this._t("statProjected") }) : null));
+          isNum(avg) ? h("span", { class: "t2", text: `Ø ${this._statPrice(avg, c)}` }) : null,
+          r.projected ? h("span", { class: "t2", text: this._t("statProjected") })
+            : r.teil ? h("span", { class: "t2", text: this._t(r.current ? "statRunning" : "statPartial") }) : null));
     });
-    return h("div", { class: "stat-terms" }, h("div", { class: "stat-sub", text: this._t("statTerms") }), list);
+    return h("div", { class: "stat-terms" }, head,
+      this._statCostChart(c, rows, kind),
+      list,
+      many ? h("button", { type: "button", class: "linkish stat-more", text: this._t("statShowAll", { n: String(rows.length) }),
+        onclick: () => { this._statAll = true; this._render(); } }) : null,
+      kind !== "laufzeit" && termRows.length ? h("div", { class: "hint", text: this._t("statPeriodHint") }) : null);
+  }
+
+  /* cost development: cost per period as bars (the projected part lighter), the average price per unit as a line */
+  _statCostChart(c, rows, kind) {
+    const limit = kind === "woche" ? 26 : kind === "monat" ? 24 : 12;
+    const items = rows.slice(0, limit).filter((r) => isNum(r.kosten)).reverse();
+    if (items.length < 2) return null;
+    const W = this._compact ? 380 : 640;
+    const H = this._compact ? 190 : 210;
+    const L = 56;
+    const R = 56;
+    const T = 10;
+    const B = 26;
+    const ticks = this._statTicks(Math.max(...items.map((r) => r.kosten)));
+    const top = ticks[ticks.length - 1];
+    const avg = items.map((r) => (isNum(r.verbrauch) && r.verbrauch > 0 ? r.kosten / r.verbrauch : null));
+    const prices = avg.filter(isNum);
+    const pMax = prices.length ? Math.max(...prices) * 1.15 : 1;
+    const slot = (W - L - R) / items.length;
+    const X = (i) => L + slot * i + slot / 2;
+    const Y = (v) => T + (1 - v / top) * (H - T - B);
+    const PY = (v) => T + (1 - v / pMax) * (H - T - B);
+    const kids = [];
+    for (const v of ticks) {
+      kids.push(svg("line", { class: "grid", x1: L, x2: W - R, y1: Y(v).toFixed(1), y2: Y(v).toFixed(1) }));
+      kids.push(svg("text", { class: "ax", x: L - 6, y: (Y(v) + 4).toFixed(1), "text-anchor": "end" }, document.createTextNode(this._money(v, c.currency))));
+    }
+    const bw = Math.max(4, Math.min(34, slot * 0.6));
+    items.forEach((r, i) => {
+      const solid = r.projected && isNum(r.bisherKosten) ? r.bisherKosten : r.kosten;
+      const name = r.label ? r.label.join(" ") : `${this._statShortDate(r.beginn)} – ${this._statShortDate(r.ende)}`;
+      const tip = svg("title", {}, document.createTextNode(`${name}: ${this._money(r.kosten, c.currency, { digits: 2 })}`));
+      if (r.projected && r.kosten > solid) {
+        kids.push(svg("rect", { class: "bar proj", x: (X(i) - bw / 2).toFixed(1), y: Y(r.kosten).toFixed(1), width: bw.toFixed(1), height: (Y(solid) - Y(r.kosten)).toFixed(1), rx: 2 }));
+      }
+      kids.push(svg("rect", { class: `bar${r.teil ? " teil" : ""}`, x: (X(i) - bw / 2).toFixed(1), y: Y(solid).toFixed(1), width: bw.toFixed(1), height: Math.max(0, Y(0) - Y(solid)).toFixed(1), rx: 2 }, tip));
+    });
+    // labels: every n-th period, so that they do not overlap
+    const step = Math.ceil(items.length / (this._compact ? 5 : 9));
+    items.forEach((r, i) => {
+      if ((items.length - 1 - i) % step) return;
+      const text = kind === "laufzeit" ? String(this._parse(r.beginn).getFullYear()) : kind === "monat" ? this._statMonthName(r.beginn.slice(0, 7))
+        : kind === "woche" ? r.label[0].replace(/\D+/g, "") : r.label[0];
+      kids.push(svg("text", { class: "ax", x: X(i).toFixed(1), y: H - 6, "text-anchor": "middle" }, document.createTextNode(text)));
+    });
+    if (prices.length > 1) {
+      let d = "";
+      let pen = false;
+      avg.forEach((v, i) => {
+        if (!isNum(v)) { pen = false; return; }
+        d += `${pen ? "L" : "M"}${X(i).toFixed(1)} ${PY(v).toFixed(1)} `;
+        pen = true;
+        kids.push(svg("circle", { class: "dot price", cx: X(i).toFixed(1), cy: PY(v).toFixed(1), r: 3 },
+          svg("title", {}, document.createTextNode(`Ø ${this._statPrice(v, c)}`))));
+      });
+      kids.unshift(svg("path", { class: "ln price", d }));
+      for (const f of [0.25, 0.5, 0.75, 1]) {
+        kids.push(svg("text", { class: "ax", x: W - R + 6, y: (PY(pMax * f) + 4).toFixed(1), "text-anchor": "start" },
+          document.createTextNode(this._statPriceShort(pMax * f, c))));
+      }
+    }
+    return h("div", { class: "stat-chart" },
+      h("div", { class: "stat-sub", text: this._t("statCostDev") }),
+      svg("svg", { class: "stat-plot", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": this._t("statCostDev") }, kids),
+      this._statLegend([["bar", this._t("statLegendCost")], prices.length > 1 ? ["price", this._t("statLegendPrice", { u: this._priceUnit(c) })] : null,
+        items.some((r) => r.projected) ? ["bar proj", this._t("statProjected")] : null]));
+  }
+
+  /* a short price for the axis: "31 ct" or "2,10 €" */
+  _statPriceShort(price, c) {
+    return price < 1 && (c.currency || "EUR") === "EUR" ? `${this._num(price * 100, 0)} ct` : this._money(price, c.currency, { digits: 2 });
   }
 };

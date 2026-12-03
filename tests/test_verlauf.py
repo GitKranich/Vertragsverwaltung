@@ -61,6 +61,75 @@ def test_only_metered_contracts_have_sensors():
     assert verlauf.sensoren({}, "gas") == []
 
 
+# ------------------------------------------------------------------ Kosten je Kalenderzeitraum
+ALT = {"beginn": "2025-01-01", "ende": "2025-12-31", "arbeitspreis": 0.30, "grundpreis": 10.0}
+
+
+def test_price_plan_from_the_history_and_the_running_term_with_its_price_changes():
+    entry_data = {
+        "_historie": [ALT, {"beginn": "2024-01-01", "ende": "2024-12-31"}],  # ohne Preis: zaehlt nicht
+        "_preisaenderungen": [{"datum": "2026-07-01", "arbeitspreis": 0.40}],
+    }
+    data = {"sparte": "electricity", "beginn": date(2026, 1, 1), "ende": date(2026, 12, 31),
+            "arbeitspreis": 0.40, "grundpreis": 12.0}
+    # die Vertragsdaten haben den Preis ab Beginn (der Coordinator zeigt den heute gueltigen)
+    plan = verlauf.preisplan({**entry_data, "arbeitspreis": 0.35, "grundpreis": 12.0}, data)
+    assert [(p["von"], p["bis"], p["arbeitspreis"], p["grundpreis"]) for p in plan] == [
+        (date(2025, 1, 1), date(2025, 12, 31), 0.30, 10.0),
+        (date(2026, 1, 1), date(2026, 6, 30), 0.35, 12.0),
+        (date(2026, 7, 1), date(2026, 12, 31), 0.40, 12.0),
+    ]
+
+
+def test_water_uses_the_price_with_waste_water_and_the_stormwater_fee():
+    data = {"sparte": "water", "beginn": date(2026, 1, 1), "ende": None, "arbeitspreis": 2.0,
+            "arbeitspreis_gesamt_wasser": 4.5, "grundpreis": 5.0, "niederschlag_jahr": 120.0}
+    assert verlauf.preisplan({}, data) == [
+        {"von": date(2026, 1, 1), "bis": None, "arbeitspreis": 4.5, "grundpreis": 15.0},
+    ]
+
+
+def test_costs_per_month_year_and_week():
+    plan = [
+        {"von": date(2025, 1, 1), "bis": date(2025, 12, 31), "arbeitspreis": 0.30, "grundpreis": 10.0},
+        {"von": date(2026, 1, 1), "bis": date(2026, 12, 31), "arbeitspreis": 0.40, "grundpreis": 12.0},
+    ]
+    heute = date(2026, 3, 11)  # ein Mittwoch
+    monate = {date(2024, 12, 1): 50.0, date(2025, 6, 1): 300.0, date(2026, 2, 1): 280.0, date(2026, 3, 1): 100.0}
+    tage = {heute - timedelta(days=i): 10.0 for i in range(10)}
+    prognose = [{"monat": "2026-03", "verbrauch": 200.0}, {"monat": "2026-04", "verbrauch": 270.0}]
+    p = verlauf.perioden(monate, tage, {date(2024, 12, 1)}, plan, prognose, heute)
+
+    monat = {m["von"]: m for m in p["monat"]}
+    assert p["monat"][0]["von"] == "2026-03-01"  # neueste zuerst
+    assert monat["2025-06-01"]["kosten"] == pytest.approx(300 * 0.30 + 30 * 10 / 30.44, abs=0.01)
+    assert monat["2026-02-01"]["kosten"] == pytest.approx(280 * 0.40 + 28 * 12 / 30.44, abs=0.01)
+    assert monat["2026-03-01"]["teil"] is True  # laufender Monat: bis heute
+    assert monat["2026-03-01"]["kosten"] == pytest.approx(100 * 0.40 + 11 * 12 / 30.44, abs=0.01)
+    assert monat["2024-12-01"]["kosten"] is None  # kein Preis bekannt
+
+    jahr = {j["von"][:4]: j for j in p["jahr"]}
+    assert jahr["2025"]["verbrauch"] == 300 and jahr["2025"]["teil"] is True  # nur ein Monat erfasst
+    assert jahr["2024"]["kosten"] is None
+    # laufendes Jahr: dazu die Prognose ab morgen (der Rest des Maerz anteilig und der April)
+    rest_maerz = 200.0 * 0.40 + 20 * 12 / 30.44
+    april = 270.0 * 0.40 + 30 * 12 / 30.44
+    assert jahr["2026"]["prognose_verbrauch"] == pytest.approx(380 + 470)
+    assert jahr["2026"]["prognose_kosten"] == pytest.approx(jahr["2026"]["kosten"] + rest_maerz + april, abs=0.02)
+
+    wochen = p["woche"]
+    assert wochen[0]["von"] == "2026-03-09" and wochen[0]["teil"] is True  # Mo bis heute (Mi)
+    assert wochen[0]["verbrauch"] == 30.0
+    assert wochen[1]["von"] == "2026-03-02" and wochen[1]["teil"] is False
+    assert wochen[1]["kosten"] == pytest.approx(70 * 0.40 + 7 * 12 / 30.44, abs=0.01)
+
+
+def test_gas_costs_with_the_calorific_value():
+    plan = [{"von": date(2026, 1, 1), "bis": None, "arbeitspreis": 0.10, "grundpreis": 0.0}]
+    p = verlauf.perioden({date(2026, 1, 1): 100.0}, {}, set(), plan, [], date(2026, 2, 10), faktor=10.0)
+    assert p["monat"][0]["kosten"] == pytest.approx(100.0)
+
+
 # ------------------------------------------------------------------ mit dem Recorder
 async def _stunden(hass, sensor: str, einheit: str, von: datetime, stunden: int, je_stunde: float) -> None:
     from homeassistant.components.recorder.models import StatisticMeanType
@@ -109,8 +178,14 @@ async def test_months_and_days_from_the_statistics(hass):
     tage = {t["tag"]: t["verbrauch"] for t in ergebnis["tage"]}
     assert min(tage) == "2026-03-01"
     assert tage["2026-03-05"] == pytest.approx(24 * 1.5)
+    # Wochen des Kostenueberblicks aus den Tageswerten (auch vor Beginn der Laufzeit)
+    wochen = {w["von"]: w for w in ergebnis["perioden"]["woche"]}
+    assert wochen["2026-02-23"]["verbrauch"] == pytest.approx(7 * 24 * 1.5)
+    assert wochen["2026-02-23"]["kosten"] is None  # vor der Laufzeit: kein Preis
 
 
 async def test_without_a_meter_only_the_forecast_is_sent(hass):
     ergebnis = await verlauf.verlauf(hass, {}, {"sparte": "electricity", "prognose_monate": []}, heute=date(2026, 3, 1))
-    assert ergebnis == {"monate": [], "tage": [], "prognose": [], "zaehler": False}
+    assert ergebnis == {
+        "monate": [], "tage": [], "prognose": [], "zaehler": False, "perioden": {"jahr": [], "monat": [], "woche": []},
+    }

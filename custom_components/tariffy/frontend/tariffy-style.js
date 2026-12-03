@@ -369,7 +369,7 @@ details[open] summary .caret svg { transform: rotate(90deg); }
 .stat-advice { margin-top: 4px; font-size: 14px; color: var(--text); }
 .stat-terms { display: grid; gap: 8px; margin-top: 18px; max-width: 720px; }
 .stat-sub { font-size: 13px; font-weight: 600; color: var(--muted); }
-.st-row { display: grid; grid-template-columns: auto 64px minmax(60px, 1fr) auto; align-items: center; gap: 12px;
+.st-row { display: grid; grid-template-columns: 92px 56px minmax(60px, 1fr) minmax(120px, auto); align-items: center; gap: 12px;
   padding: 10px 12px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: 13px; }
 .st-row.cur { border-color: rgba(var(--w),.16); }
 .st-row .per { display: grid; font-variant-numeric: tabular-nums; }
@@ -416,6 +416,19 @@ details[open] summary .caret svg { transform: rotate(90deg); }
 .hm-val { display: grid; text-align: right; font-size: 12px; color: var(--muted); }
 .hm-val b { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
 .stat-charts .linkish { justify-self: center; margin-top: 8px; }
+.stat-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stat-ctl .seg button { padding: 4px 10px; font-size: 12px; }
+.stat-ctl .stat-pick { margin-top: 0; }
+.stat-terms .stat-chart { margin-bottom: 6px; }
+.stat-terms .linkish { justify-self: center; }
+.stat-plot .bar { fill: var(--green); opacity: .85; }
+.stat-plot .bar.teil { opacity: .45; }
+.stat-plot .bar.proj { fill: var(--green); opacity: .3; }
+.stat-plot .ln.price { stroke: var(--orange); stroke-width: 2; }
+.stat-plot .dot.price { fill: var(--orange); stroke: var(--orange); }
+.stat-leg i.bar { height: 9px; width: 12px; border: 0; background: var(--green); opacity: .85; border-radius: 2px; }
+.stat-leg i.bar.proj { opacity: .3; }
+.stat-leg i.price { border-top: 2px solid var(--orange); }
 
 @container (max-width: 760px) {
   .wrap { padding: 12px 12px 32px; }
@@ -460,7 +473,7 @@ details[open] summary .caret svg { transform: rotate(90deg); }
   .stat-ring { width: 104px; }
   .sring { width: 100px; height: 100px; }
   .sring .c b { font-size: 12px; } .sring .c span { font-size: 12px; }
-  .st-row { grid-template-columns: auto 48px 1fr; gap: 8px 10px; }
+  .st-row { grid-template-columns: 84px 48px 1fr; gap: 8px 10px; }
   .st-row .tr { grid-column: 1 / -1; grid-row: 2; }
   .hm-row { grid-template-columns: 30px repeat(12, minmax(0, 1fr)); gap: 3px; }
   .hm-c { height: 22px; border-radius: 5px; }

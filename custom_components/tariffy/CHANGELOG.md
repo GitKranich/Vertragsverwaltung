@@ -7,6 +7,16 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0-beta.4] - 2026-12-03
+
+### Hinzugefügt
+
+- **Kostenüberblick nach Vertragslaufzeit, Jahr, Monat oder Woche** in der Statistik von Strom-, Gas- und Wasserverträgen. Vertragslaufzeit: jede Laufzeit der Historie und die laufende (hochgerechnet bis zum Ende). Jährlich, monatlich (bis 36 Monate) und wöchentlich (26 Kalenderwochen): Verbrauch aus der Zählerstatistik, bewertet mit den Preisen jedes Tages aus den Laufzeiten der Historie und den Preisänderungen der laufenden Laufzeit (Gas mit Brennwert, Wasser mit Abwasser, Grundpreis je Tag). Das laufende Jahr zeigt zusätzlich die Hochrechnung mit der Prognose der kommenden Monate.
+- **Kostenentwicklung:** ein Diagramm mit den Kosten je Zeitraum als Balken (der hochgerechnete Teil heller) und dem Durchschnittspreis je Einheit mit Grundpreis als Linie. Jede Zeile zeigt den Durchschnittspreis ebenfalls.
+- **Veränderung zum vorigen Zeitraum** umschaltbar zwischen Verbrauch und Kosten (je Tag, damit unterschiedlich lange Zeiträume vergleichbar bleiben).
+- `tariffy/verlauf` liefert zusätzlich `perioden` (`jahr`, `monat`, `woche`) und Tageswerte mindestens der letzten 26 Wochen.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0-beta.3] - 2026-12-03
 
 ### Hinzugefügt

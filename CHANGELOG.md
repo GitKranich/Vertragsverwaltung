@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0-beta.4] - 2026-12-03
+
+### Added
+
+- **Cost overview by contract term, year, month or week** in the statistics of electricity, gas and water contracts. Contract term: every term of the history and the running one (projected to its end). Yearly, monthly (up to 36 months) and weekly (26 calendar weeks): consumption from the meter statistics, priced with the prices of each day from the terms in the history and the price changes of the running term (gas with calorific value, water with waste water, base price per day). The running year also shows its projection with the forecast of the coming months.
+- **Cost development:** a chart with the cost per period as bars (the projected part lighter) and the average price per unit including the base price as a line. Every row shows the average price too.
+- **Change against the period before** switchable between consumption and cost (per day, so that periods of different length stay comparable).
+- `tariffy/verlauf` also returns `perioden` (`jahr`, `monat`, `woche`) and daily values for at least the last 26 weeks.
+- Reload the browser page once after the update (Ctrl+F5).
+
 ## [1.45.0-beta.3] - 2026-12-03
 
 ### Added
