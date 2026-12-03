@@ -1716,6 +1716,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         prognose_methode: str | None = None
         # Kosten bis Vertragsende (Hochrechnung), fuer die Abschlagszahlungen weiter unten
         geschaetzt_gesamt: float | None = None
+        # Grundpreis-Anteil (mit Niederschlagswasser) bisher und ueber die ganze Laufzeit, fuer die Statistik des Panels
+        grundkosten_bisher: float | None = None
+        grundkosten_gesamt: float | None = None
         abschlag_anpassung_empfohlen: float | None = None
 
         diag: dict[str, Any] = {}
@@ -1917,6 +1920,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         2,
                     )
                     geschaetzt_gesamt = geschaetzte_kosten_real
+                    grundkosten_gesamt = round(((grundpreis or 0) + niederschlag_monat) * laufzeit_monate, 2)
                     if abschlag is not None:
                         # Abschlaege ueber die gesamte Laufzeit: das, was bis
                         # heute wirklich gezahlt wurde (eine Abschlags-Aenderung
@@ -1975,6 +1979,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         _vb_abr * _ap_kb + ((grundpreis or 0) + niederschlag_monat) * _vergangene_monate_kb,
                         2,
                     )
+                    grundkosten_bisher = round(((grundpreis or 0) + niederschlag_monat) * _vergangene_monate_kb, 2)
                     # Guthaben/Nachzahlung bisher: Abschlag, der bis heute
                     # tatsaechlich faellig war, gegen die echten Kosten bisher —
                     # anders als prognose_real KEINE Hochrechnung auf die
@@ -2012,6 +2017,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             prognose_real = None
             abschlag_anpassung_empfohlen = None
             geschaetzt_gesamt = None
+            grundkosten_bisher = None
+            grundkosten_gesamt = None
             if verbrauch_bisher is not None and heute >= beginn:
                 grenzen = await self._verbrauch_grenzen(
                     preis_segmente, beginn, heute, verbrauch_bisher, verbrauch_sensor
@@ -2020,6 +2027,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 gp_bisher = _integral_monate(preis_segmente, "grundpreis", beginn, 0, m_heute)
                 if ap_kosten is not None:
                     kosten_bisher = round(ap_kosten + (gp_bisher or 0.0), 2)
+                    grundkosten_bisher = round(gp_bisher or 0.0, 2)
                     ab_bisher = _integral_monate(ab_segmente, "abschlag", beginn, 0, m_heute)
                     if abschlag is not None and ab_bisher is not None:
                         guthaben_bisher = round(ab_bisher - kosten_bisher, 2)
@@ -2042,6 +2050,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         if rest_ap is not None:
                             geschaetzt = ap_kosten + (gp_bisher or 0.0) + rest_ap + (rest_gp or 0.0)
                             geschaetzt_gesamt = geschaetzt
+                            grundkosten_gesamt = round((gp_bisher or 0.0) + (rest_gp or 0.0), 2)
                             ab_gesamt = _integral_monate(ab_segmente, "abschlag", beginn, 0, laufzeit_monate)
                             if abschlag is not None and ab_gesamt is not None:
                                 prognose_real = round(ab_gesamt - geschaetzt, 2)
@@ -2381,6 +2390,10 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
             "abschlag_naechste_laufzeit": abschlag_naechste_laufzeit,
             "kosten_bisher": kosten_bisher,
+            # Statistik im Panel: Kosten bis Vertragsende (Hochrechnung, ohne Bonus) und der Grundpreis-Anteil daran
+            "kosten_prognose_gesamt": round(geschaetzt_gesamt, 2) if geschaetzt_gesamt is not None else None,
+            "grundkosten_bisher": grundkosten_bisher,
+            "grundkosten_gesamt": grundkosten_gesamt,
             "guthaben_bisher": (
                 round(guthaben_bisher + einmal_laufend, 2) if guthaben_bisher is not None else None
             ),

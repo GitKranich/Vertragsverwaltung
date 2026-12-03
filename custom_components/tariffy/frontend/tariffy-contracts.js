@@ -56,6 +56,7 @@ export default ({ h, icon, isNum, METERED }) => class {
     const nxt = c.next || {};
 
     const sections = [
+      this._statSection(c), // metered contracts: rings, bars and the terms, over the whole width above the other blocks
       section(this._t("secContract"), [
         row(this._t("provider"), c.anbieter), row(this._t("tariff"), c.tarif),
         row(this._t("insuranceType"), c.versicherungsart ? this._insuranceType(c.versicherungsart) : null),

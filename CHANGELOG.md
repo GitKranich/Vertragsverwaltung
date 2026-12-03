@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0-beta.2] - 2026-12-03
+
+### Added
+
+- **Statistics for electricity, gas and water contracts** at the top of the contract details (tab Contracts): three rings (average consumption and cost per day, week, month or year, compared with the term before; consumption and cost so far in this term; estimated remaining consumption and its cost), bars for the instalments paid (with the new-customer bonus), the consumption-based costs with the unit price, the base fees of the term and the expected refund or back payment, the recommended monthly instalment, and a cost overview of every term (the running one projected to its end) with the change of the consumption per day against the term before.
+- New values for the panel: `kosten_prognose_gesamt` (costs to the end of the term, without bonus), `grundkosten_bisher` and `grundkosten_gesamt` (the base-price share). The sensors are unchanged.
+- Reload the browser page once after the update (Ctrl+F5).
+
 ## [1.45.0-beta.1] - 2026-12-01
 
 ### Changed
