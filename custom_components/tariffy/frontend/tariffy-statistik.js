@@ -16,7 +16,250 @@ export default ({ h, svg, isNum, METERED }) => class {
     if (!rings && !bars && !terms) return null;
     return h("div", { class: "sec stat-sec" }, h("h4", { text: this._t("secStats") }),
       c.verbrauch_geschaetzt ? h("div", { class: "hint", text: this._t("estimated") }) : null,
-      rings, bars, terms);
+      rings, bars, c.verbrauch_geschaetzt ? null : this._statCharts(c), terms);
+  }
+
+  /* ----- the history of the meter (tariffy/verlauf): asked for when the details of a contract open ----- */
+
+  _statOpened(c) {
+    if (!METERED.has(c.sparte) || c.archiviert || c.verbrauch_geschaetzt) return;
+    this._statLoad(c);
+  }
+
+  _statLoad(c) {
+    this._vl = this._vl || {};
+    const have = this._vl[c.entry_id];
+    if (have && (have.state === "loading" || Date.now() - have.at < 3600000)) return; // once an hour is enough
+    this._vl[c.entry_id] = { state: "loading", at: Date.now(), data: have ? have.data : null };
+    Promise.resolve(this._hass.callWS({ type: "tariffy/verlauf", entry_id: c.entry_id })).then((data) => {
+      this._vl[c.entry_id] = { state: "ok", at: Date.now(), data: data || {} };
+      this._render();
+    }, () => {
+      this._vl[c.entry_id] = { state: "err", at: Date.now(), data: null };
+      this._render();
+    });
+  }
+
+  _statCharts(c) {
+    if (this._open.has(c.entry_id)) this._statLoad(c);
+    const vl = (this._vl || {})[c.entry_id];
+    if (!vl || (vl.state === "loading" && !vl.data)) return h("div", { class: "hint stat-wait", text: this._t("statLoading") });
+    const data = vl.data;
+    if (!data || !data.zaehler) return null;
+    if (!(data.monate || []).length && !(data.tage || []).length) return h("div", { class: "hint", text: this._t("statNoData") });
+    return h("div", { class: "stat-charts" }, this._statCurve(c, data), this._statMonthly(c, data), this._statHeatmap(c, data));
+  }
+
+  /* months as "YYYY-MM" */
+  _statMonthKey(y, m) {
+    const d = new Date(y, m, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  _statMonthName(key, withYear) {
+    const d = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+    return new Intl.DateTimeFormat(this._locale, withYear ? { month: "long", year: "numeric" } : { month: "short" }).format(d);
+  }
+
+  /* a "nice" step for an axis from 0 to max with about four lines */
+  _statTicks(max) {
+    if (!(max > 0)) return [0, 1];
+    const raw = max / 4;
+    const p = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map((f) => f * p).find((s) => s >= raw);
+    const ticks = [];
+    for (let v = 0; v <= max + step * 0.999; v += step) ticks.push(v);
+    return ticks;
+  }
+
+  /* a line chart: x from 0 to 1, series of points ({x, y} or null for a gap), y axis with lines and labels */
+  _statPlot(series, xLabels, max, unit, label) {
+    // narrower drawing on a phone, so that the labels keep a readable size
+    const W = this._compact ? 380 : 640;
+    const H = this._compact ? 200 : 220;
+    const L = 56;
+    const R = 10;
+    const T = 10;
+    const B = 26;
+    const ticks = this._statTicks(max);
+    const top = ticks[ticks.length - 1];
+    const X = (x) => L + x * (W - L - R);
+    const Y = (y) => T + (1 - y / top) * (H - T - B);
+    const kids = [];
+    for (const v of ticks) {
+      kids.push(svg("line", { class: "grid", x1: L, x2: W - R, y1: Y(v).toFixed(1), y2: Y(v).toFixed(1) }));
+      kids.push(svg("text", { class: "ax", x: L - 6, y: (Y(v) + 4).toFixed(1), "text-anchor": "end" }, document.createTextNode(this._num(v, 0))));
+    }
+    for (const [x, text] of xLabels) {
+      kids.push(svg("text", { class: "ax", x: X(x).toFixed(1), y: H - 6, "text-anchor": "middle" }, document.createTextNode(text)));
+    }
+    for (const s of series) {
+      let d = "";
+      let pen = false;
+      for (const p of s.points) {
+        if (!p || !isNum(p.y)) { pen = false; continue; }
+        d += `${pen ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)} `;
+        pen = true;
+      }
+      if (s.area && d) {
+        const pts = s.points.filter((p) => p && isNum(p.y));
+        kids.push(svg("path", { class: "area", d: `${d}L${X(pts[pts.length - 1].x).toFixed(1)} ${Y(0)} L${X(pts[0].x).toFixed(1)} ${Y(0)} Z` }));
+      }
+      if (d) kids.push(svg("path", { class: `ln ${s.cls}`, d }));
+      if (s.dots) {
+        for (const p of s.points) {
+          if (!p || !isNum(p.y)) continue;
+          kids.push(svg("circle", { class: `dot ${s.cls}${p.hollow ? " hollow" : ""}`, cx: X(p.x).toFixed(1), cy: Y(p.y).toFixed(1), r: 3.5 },
+            svg("title", {}, document.createTextNode(`${p.label || ""} ${this._num(p.y, 1)} ${unit}`.trim()))));
+        }
+      }
+    }
+    return svg("svg", { class: "stat-plot", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label }, kids);
+  }
+
+  _statLegend(items) {
+    return h("div", { class: "stat-leg" }, items.filter(Boolean).map(([cls, text]) => h("span", {}, h("i", { class: cls }), text)));
+  }
+
+  /* consumption since the start of the term, day by day, and the forecast to its end */
+  _statCurve(c, data) {
+    const begin = this._parse(c.beginn);
+    const end = this._parse(c.ende);
+    const days = (data.tage || []).filter((t) => t && isNum(t.verbrauch));
+    if (!begin || !end || end <= begin || days.length < 2) return null;
+    const span = end - begin;
+    const pos = (date) => Math.max(0, Math.min(1, (date - begin) / span));
+    let sum = 0;
+    const actual = [{ x: 0, y: 0 }];
+    for (const t of days) {
+      sum += t.verbrauch;
+      const d = this._parse(t.tag);
+      actual.push({ x: pos(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), y: sum });
+    }
+    const last = actual[actual.length - 1];
+    const forecast = [last];
+    let fsum = sum;
+    for (const m of data.prognose || []) {
+      if (!m || !isNum(m.verbrauch)) continue;
+      fsum += m.verbrauch;
+      const monthEnd = new Date(Number(m.monat.slice(0, 4)), Number(m.monat.slice(5, 7)), 1);
+      forecast.push({ x: monthEnd > end ? 1 : pos(monthEnd), y: fsum });
+    }
+    const labels = [];
+    for (let d = new Date(begin.getFullYear(), begin.getMonth() + 1, 1); d < end; d = new Date(d.getFullYear(), d.getMonth() + 2, 1)) {
+      labels.push([pos(d), this._statMonthName(this._statMonthKey(d.getFullYear(), d.getMonth()))]);
+    }
+    const unit = this._unit(c);
+    return h("div", { class: "stat-chart" },
+      h("div", { class: "stat-sub", text: this._t("statCurve") }),
+      this._statPlot([
+        { points: actual, cls: "now", area: true },
+        forecast.length > 1 ? { points: forecast, cls: "fc" } : null,
+      ].filter(Boolean), labels, Math.max(fsum, sum), unit, this._t("statCurve")),
+      this._statLegend([["now", `${this._t("statSoFarShort")} ${this._num(sum, 0)} ${unit}`],
+        forecast.length > 1 ? ["fc", `${this._t("statForecastShort")} ${this._num(fsum, 0)} ${unit}`] : null]));
+  }
+
+  /* the months as a map "YYYY-MM" -> {v, teil, fc}; the running month and the coming ones of the term with the forecast */
+  _statMonths(data) {
+    const map = new Map();
+    for (const m of data.monate || []) if (m && isNum(m.verbrauch)) map.set(m.monat, { v: m.verbrauch, teil: Boolean(m.teil), fc: false });
+    for (const m of data.prognose || []) {
+      if (!m || !isNum(m.verbrauch)) continue;
+      const old = map.get(m.monat);
+      map.set(m.monat, old ? { v: old.v + m.verbrauch, teil: false, fc: true, part: old.v } : { v: m.verbrauch, teil: false, fc: true, part: 0 });
+    }
+    return map;
+  }
+
+  /* consumption per month: the last 12 months or a calendar year, with the same months a year before */
+  _statMonthly(c, data) {
+    const months = this._statMonths(data);
+    if (!months.size) return null;
+    const years = [...new Set([...months.keys()].map((k) => Number(k.slice(0, 4))))].sort((a, b) => b - a);
+    const today = this._today();
+    const pick = years.includes(this._statYear) ? this._statYear : null;
+    const first = pick === null ? [today.getFullYear(), today.getMonth() - 11] : [pick, 0];
+    const keys = Array.from({ length: 12 }, (_, i) => this._statMonthKey(first[0], first[1] + i));
+    const prevKey = (k) => this._statMonthKey(Number(k.slice(0, 4)) - 1, Number(k.slice(5, 7)) - 1);
+    const x = (i) => i / 11;
+    const actual = keys.map((k, i) => {
+      const m = months.get(k);
+      return m && !(m.fc && !m.part) ? { x: x(i), y: m.v, hollow: m.teil || m.fc, label: this._statMonthName(k, true) } : null;
+    });
+    // the forecast: from the last month with a measurement through the coming months
+    const fc = keys.map((k, i) => {
+      const m = months.get(k);
+      if (m && m.fc) return { x: x(i), y: m.v, hollow: true, label: `${this._statMonthName(k, true)} · ${this._t("statForecastShort")}` };
+      const next = months.get(keys[i + 1]);
+      return m && next && next.fc && !next.part ? { x: x(i), y: m.v } : null;
+    });
+    const prev = keys.map((k, i) => {
+      const m = months.get(prevKey(k));
+      return m && !m.fc ? { x: x(i), y: m.v, label: this._statMonthName(prevKey(k), true) } : null;
+    });
+    const values = [...actual, ...fc, ...prev].filter(Boolean).map((p) => p.y);
+    if (!values.length) return null;
+    const unit = this._unit(c);
+    const select = h("select", {
+      class: "stat-pick", "aria-label": this._t("statPick"),
+      onchange: (ev) => { this._statYear = ev.target.value ? Number(ev.target.value) : null; this._render(); },
+    }, [h("option", { value: "", text: this._t("stat12") })].concat(
+      years.map((y) => h("option", { value: String(y), text: String(y), selected: y === pick ? "" : null }))));
+    return h("div", { class: "stat-chart" },
+      h("div", { class: "stat-head" }, h("span", { class: "stat-sub", text: this._t("statMonthly") }), select),
+      this._statPlot([
+        { points: prev, cls: "prev", dots: true },
+        { points: fc, cls: "fc", dots: true },
+        { points: actual, cls: "now", dots: true },
+      ], keys.map((k, i) => [x(i), this._statMonthName(k)]).filter((_, i) => i % 2 === (pick === null ? 1 : 0)),
+      Math.max(...values), unit, this._t("statMonthly")),
+      this._statLegend([["now", this._t(pick === null ? "statLast12" : "statYearN").replace("{y}", String(pick))],
+        ["prev", this._t("statPrevYear")], fc.some(Boolean) ? ["fc", this._t("statForecastShort")] : null]));
+  }
+
+  /* every month of the last years as a coloured cell; the coming months of the term hatched with the forecast */
+  _statHeatmap(c, data) {
+    const months = this._statMonths(data);
+    if (!months.size) return null;
+    const years = [...new Set([...months.keys()].map((k) => Number(k.slice(0, 4))))].sort((a, b) => b - a);
+    const shown = this._statAllYears ? years : years.slice(0, 5);
+    // the colour spreads from the smallest to the largest complete month, so that the seasons stand out
+    const full = [...months.values()].filter((m) => !m.teil).map((m) => m.v);
+    const all = full.length ? full : [...months.values()].map((m) => m.v);
+    const max = Math.max(...all);
+    const min = all.length > 1 ? Math.min(...all) : 0;
+    const today = this._today();
+    const lastFull = this._statMonthKey(today.getFullYear(), today.getMonth() - 1);
+    const sel = this._statCell && this._statCell.id === c.entry_id && months.has(this._statCell.key) ? this._statCell.key
+      : months.has(lastFull) ? lastFull : [...months.keys()].filter((k) => !months.get(k).fc).sort().pop();
+    const unit = this._unit(c);
+    const m = sel ? months.get(sel) : null;
+    const note = m ? (m.fc ? this._t("statForecastShort") : m.teil ? this._t("statPartial") : null) : null;
+    const rows = shown.map((y) => h("div", { class: "hm-row" },
+      h("span", { class: "hm-y", text: String(y) }),
+      Array.from({ length: 12 }, (_, i) => {
+        const key = this._statMonthKey(y, i);
+        const cell = months.get(key);
+        if (!cell) return h("span", { class: "hm-c none" });
+        const level = max > min ? Math.max(0, Math.min(1, (cell.v - min) / (max - min))) : 1;
+        return h("button", {
+          type: "button", class: `hm-c${cell.fc ? " fc" : ""}${cell.teil ? " teil" : ""}${key === sel ? " on" : ""}`,
+          style: `--lv:${(0.12 + 0.88 * level).toFixed(3)}`, title: `${this._statMonthName(key, true)}: ${this._num(cell.v, 1)} ${unit}`,
+          "aria-label": `${this._statMonthName(key, true)}: ${this._num(cell.v, 1)} ${unit}`,
+          onclick: () => { this._statCell = { id: c.entry_id, key }; this._render(); },
+        });
+      })));
+    const names = Array.from({ length: 12 }, (_, i) => h("span", { text: this._statMonthName(this._statMonthKey(2001, i)) }));
+    return h("div", { class: "stat-chart" },
+      h("div", { class: "stat-head" }, h("span", { class: "stat-sub", text: this._t("statHeatmap") }),
+        m ? h("span", { class: "hm-val" }, h("b", { text: `${this._num(m.v, 1)} ${unit}` }),
+          h("span", { text: `${this._statMonthName(sel, true)}${note ? ` · ${note}` : ""}` })) : null),
+      h("div", { class: "hm" }, rows, h("div", { class: "hm-row hm-names" }, h("span", { class: "hm-y" }), names)),
+      years.length > 5 ? h("button", {
+        type: "button", class: "linkish stat-more", text: this._t(this._statAllYears ? "statFewerYears" : "statAllYears"),
+        onclick: () => { this._statAllYears = !this._statAllYears; this._render(); },
+      }) : null);
   }
 
   /* days between two ISO dates, both counted */

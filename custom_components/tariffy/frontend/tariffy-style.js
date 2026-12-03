@@ -382,6 +382,40 @@ details[open] summary .caret svg { transform: rotate(90deg); }
 .st-row .val { display: grid; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .st-row .val b { color: var(--text); }
 .st-row .val .t2 { font-size: 11px; }
+.stat-charts { display: grid; gap: 22px; margin-top: 22px; max-width: 720px; }
+.stat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stat-head .stat-pick { margin-top: 0; }
+.stat-plot { width: 100%; height: auto; display: block; margin-top: 6px; }
+.stat-plot .grid { stroke: rgba(var(--w),.07); stroke-width: 1; }
+.stat-plot .ax { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.stat-plot .ln { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.stat-plot .ln.now { stroke: var(--green); }
+.stat-plot .ln.prev { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1.8; }
+.stat-plot .ln.fc { stroke: var(--blue); stroke-dasharray: 2 4; }
+.stat-plot .area { fill: var(--green); opacity: .1; }
+.stat-plot .dot { stroke-width: 2; }
+.stat-plot .dot.now { fill: var(--green); stroke: var(--green); }
+.stat-plot .dot.prev { fill: var(--muted); stroke: var(--muted); }
+.stat-plot .dot.fc { fill: var(--blue); stroke: var(--blue); }
+.stat-plot .dot.hollow { fill: var(--panel); }
+.stat-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); }
+.stat-leg i { display: inline-block; width: 16px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--green); }
+.stat-leg i.prev { border-top: 2px dashed var(--muted); }
+.stat-leg i.fc { border-top: 2px dotted var(--blue); }
+.hm { display: grid; gap: 4px; margin-top: 8px; }
+.hm-row { display: grid; grid-template-columns: 40px repeat(12, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.hm-y { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hm-c { appearance: none; border: 0; padding: 0; height: 26px; border-radius: 6px; cursor: pointer;
+  background-color: rgba(52,211,153,var(--lv)); }
+:host(.light) .hm-c { background-color: rgba(4,120,87,var(--lv)); }
+.hm-c.none, :host(.light) .hm-c.none { background-color: rgba(var(--w),.04); cursor: default; }
+.hm-c.fc { background-image: repeating-linear-gradient(135deg, rgba(var(--w),.32) 0 3px, transparent 3px 7px); }
+.hm-c.teil { opacity: .55; }
+.hm-c.on { outline: 2px solid var(--red); outline-offset: 1px; }
+.hm-names span { font-size: 11px; color: var(--muted); text-align: center; overflow: hidden; }
+.hm-val { display: grid; text-align: right; font-size: 12px; color: var(--muted); }
+.hm-val b { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.stat-charts .linkish { justify-self: center; margin-top: 8px; }
 
 @container (max-width: 760px) {
   .wrap { padding: 12px 12px 32px; }
@@ -428,6 +462,9 @@ details[open] summary .caret svg { transform: rotate(90deg); }
   .sring .c b { font-size: 12px; } .sring .c span { font-size: 12px; }
   .st-row { grid-template-columns: auto 48px 1fr; gap: 8px 10px; }
   .st-row .tr { grid-column: 1 / -1; grid-row: 2; }
+  .hm-row { grid-template-columns: 30px repeat(12, minmax(0, 1fr)); gap: 3px; }
+  .hm-c { height: 22px; border-radius: 5px; }
+  .hm-names span { font-size: 9px; }
   summary { padding: 12px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

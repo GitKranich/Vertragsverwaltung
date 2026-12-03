@@ -17,7 +17,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from . import abfall, abfallkalender, ablesung, backup, dokumente, history, leerungen, meter_import, objekte, zaehler
+from . import abfall, abfallkalender, ablesung, backup, dokumente, history, leerungen, meter_import, objekte, verlauf, zaehler
 from .const import CONF_VERBRAUCH_SENSOR, CONF_ZAEHLERSTAND_EINGABE, DOMAIN
 from .panel import SIGNAL_CONTRACTS, async_notify, async_snapshot
 
@@ -127,6 +127,24 @@ def _loaded_entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry | None:
     ):
         return None
     return entry
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/verlauf",
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_verlauf(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Verbrauchsverlauf eines Verbrauchsvertrags fuer die Statistik im Panel (nur lesend, fuer jeden Nutzer, der
+    das Panel sieht, wie die Vertraege selbst): Monatswerte, Tageswerte der Laufzeit, Restverbrauch je Monat."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    data = entry.runtime_data.data or {}
+    connection.send_result(msg["id"], await verlauf.verlauf(hass, dict(entry.data), data))
 
 
 HISTORY_VALUES = vol.Schema({str: vol.Any(None, str, int, float)})
@@ -1039,6 +1057,7 @@ async def ws_leerung_test(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 COMMANDS = (
     ws_contracts,
     ws_subscribe,
+    ws_verlauf,
     ws_action,
     ws_history_calc,
     ws_history_save,

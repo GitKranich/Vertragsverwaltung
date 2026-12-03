@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0-beta.3] - 2026-12-03
+
+### Added
+
+- **Charts in the statistics of electricity, gas and water contracts**, from the long-term statistics of the meter (both meters for a two-rate tariff), loaded when the contract details open:
+  - **Consumption in this term:** day by day since the start of the term, and the forecast to its end as a dotted line.
+  - **Consumption per month:** the last 12 months or a calendar year, the same months a year before as a dashed line, the running and the coming months of the term with the forecast.
+  - **Consumption heatmap:** every month of the last years (five, or all of up to ten years) coloured from the smallest to the largest month; the coming months of the term hatched with the forecast. Tap a month for its value.
+- New WebSocket command `tariffy/verlauf` (read only, for every user who sees the panel): monthly and daily consumption of the meter and the remaining consumption per month (new coordinator value `prognose_monate`).
+- Reload the browser page once after the update (Ctrl+F5).
+
 ## [1.45.0-beta.2] - 2026-12-03
 
 ### Added

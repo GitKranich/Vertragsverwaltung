@@ -140,6 +140,7 @@ from .prognose import (
     standardprofil as _standardprofil,
     monatsprofil_aus_statistik as _monatsprofil_aus_statistik,
     prognose_abschnitte as _prognose_abschnitte,
+    prognose_monate as _prognose_monate,
     geschaetzter_verbrauch as _geschaetzter_verbrauch,
     rest_arbeitspreis_kosten_abschnitte as _rest_arbeitspreis_kosten_abschnitte,
     integral_monate as _integral_monate,
@@ -1956,6 +1957,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                                 2,
                             )
 
+        # Restverbrauch je Monat bis Vertragsende (Heatmap und Monatskurve der Statistik im Panel)
+        prognose_monate: list[dict[str, Any]] = []
+        if verbrauch_hochgerechnet is not None and verbrauch_bisher is not None and beginn is not None and heute > beginn:
+            _ende_pm = ende if ende is not None else beginn + timedelta(days=365)
+            prognose_monate = _prognose_monate(
+                prognose_abschnitte, heute, _ende_pm, max(0.0, verbrauch_hochgerechnet - verbrauch_bisher)
+            )
+
         einmal_liste, einmal_gesamt, einmal_laufend = _einmal_summen(data, beginn, heute)
 
         # Tatsächliche Kosten bisher (auf Basis realer Messung)
@@ -2385,6 +2394,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "verbrauch_geschaetzt": verbrauch_geschaetzt,
             "statistik_brueche": self._statistik_brueche_melden(),
             "verbrauch_hochgerechnet": verbrauch_hochgerechnet,
+            "prognose_monate": prognose_monate,
             "prognose_real": prognose_real,
             "abschlag_anpassung_empfohlen": abschlag_anpassung_empfohlen,
             "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
