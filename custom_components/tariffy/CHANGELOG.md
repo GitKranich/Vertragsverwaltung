@@ -7,6 +7,17 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0-beta.3] - 2026-12-03
+
+### Hinzugefügt
+
+- **Diagramme in der Statistik von Strom-, Gas- und Wasserverträgen**, aus der Langzeitstatistik des Zählers (beim Zweizählertarif beider Zähler), geladen beim Aufklappen der Vertragsdetails:
+  - **Verbrauch in dieser Laufzeit:** Tag für Tag seit Laufzeitbeginn, dazu die Prognose bis zum Ende als gepunktete Linie.
+  - **Verbrauch je Monat:** die letzten 12 Monate oder ein Kalenderjahr, die gleichen Monate ein Jahr davor gestrichelt, der laufende und die kommenden Monate der Laufzeit mit der Prognose.
+  - **Verbrauchs-Heatmap:** jeder Monat der letzten Jahre (fünf, oder alle bis zu zehn Jahre), eingefärbt vom kleinsten bis zum größten Monat; die kommenden Monate der Laufzeit schraffiert mit der Prognose. Ein Monat zeigt angetippt seinen Wert.
+- Neuer WebSocket-Befehl `tariffy/verlauf` (nur lesend, für jeden Nutzer, der das Panel sieht): Monats- und Tagesverbrauch des Zählers und der Restverbrauch je Monat (neuer Coordinator-Wert `prognose_monate`).
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0-beta.2] - 2026-12-03
 
 ### Hinzugefügt

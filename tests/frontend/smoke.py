@@ -148,6 +148,10 @@ def long_names(browser, base: str) -> None:
             page.close()
 
 
+# buttons of the details that open a dialog (not the cells of the heatmap and the switches of the statistics)
+DETAIL_BUTTONS = ".detail button:not(.hm-c):not(.stat-more)"
+
+
 def dialogs(browser, base: str) -> None:
     """Every button in the contract rows and in the opened contract details: a fresh page each time, so that one
     dialog cannot hide a problem of the next one."""
@@ -156,15 +160,17 @@ def dialogs(browser, base: str) -> None:
     click_tab(page, 2)
     rows = shadow_count(page, ".row-actions button")
     page.evaluate("() => window.__panel.shadowRoot.querySelectorAll('details').forEach((d) => { d.open = true; })")
-    details = shadow_count(page, ".detail button")
+    page.wait_for_timeout(300)  # the statistics load the history of the meter and draw again
+    details = shadow_count(page, DETAIL_BUTTONS)
     page.close()
     check(rows > 0 and details > 0, f"buttons to try: {rows} in the rows, {details} in the details")
     opened = 0
-    for where, count in ((".row-actions button", rows), (".detail button", details)):
+    for where, count in ((".row-actions button", rows), (DETAIL_BUTTONS, details)):
         for i in range(count):
             page, errors = open_page(browser, url)
             click_tab(page, 2)
             page.evaluate("() => window.__panel.shadowRoot.querySelectorAll('details').forEach((d) => { d.open = true; })")
+            page.wait_for_timeout(300)
             label = page.evaluate(
                 "([s, i]) => { const b = window.__panel.shadowRoot.querySelectorAll(s)[i];"
                 " const l = b.getAttribute('aria-label') || b.textContent.trim(); b.click(); return l; }",
@@ -286,6 +292,40 @@ def estimated(browser, base: str) -> None:
     page.close()
 
 
+ONE = '[data-id="contract-1"]'
+
+
+def statistik(browser, base: str) -> None:
+    """The statistics of a metered contract: rings, bars, the charts from tariffy/verlauf and the heatmap."""
+    root = "window.__panel.shadowRoot"
+    for query, width in (("?lang=de", 1280), ("?lang=en", 1280), ("?lang=de&narrow=1", 400)):
+        page, errors = open_page(browser, f"{base}{query}", width)
+        click_tab(page, 2)
+        page.evaluate(f"() => {root}.querySelector('details[data-id=\"contract-1\"] summary').click()")
+        page.wait_for_timeout(400)
+        check(shadow_count(page, f"{ONE} .stat-sec .sring") == 3, f"statistics {query}: three rings")
+        check(shadow_count(page, f"{ONE} .stat-sec .stat-plot") == 2, f"statistics {query}: two charts")
+        cells = shadow_count(page, f"{ONE} .stat-sec .hm-c:not(.none)")
+        check(cells > 12, f"statistics {query}: heatmap with {cells} months")
+        page.evaluate(f"() => {root}.querySelectorAll('[data-id=\"contract-1\"] .stat-sec .hm-c:not(.none)')[2].click()")
+        page.wait_for_timeout(100)
+        check(shadow_count(page, f"{ONE} .stat-sec .hm-c.on") == 1, f"statistics {query}: a month can be picked")
+        page.evaluate(f"""() => {{ const s = {root}.querySelector('[data-id="contract-1"] .stat-sec .stat-head select');
+          s.value = '2025'; s.dispatchEvent(new Event('change')); }}""")
+        page.wait_for_timeout(100)
+        check(shadow_count(page, f"{ONE} .stat-sec .stat-plot") == 2, f"statistics {query}: a year can be picked")
+        check(shadow_count(page, f"{ONE} .stat-sec .st-row") >= 2, f"statistics {query}: cost overview per term")
+        check(not errors, f"statistics {query}: no browser error {errors}")
+        page.close()
+    page, errors = open_page(browser, f"{base}?lang=de&verlauf=none")
+    click_tab(page, 2)
+    page.evaluate(f"() => {root}.querySelector('details[data-id=\"contract-1\"] summary').click()")
+    page.wait_for_timeout(300)
+    check("noch keine Langzeitstatistik" in page.evaluate(f"() => {root}.textContent"), "statistics: says when there is no history")
+    check(not errors, f"statistics without history: no browser error {errors}")
+    page.close()
+
+
 def main() -> int:
     server, base = serve()
     try:
@@ -298,6 +338,7 @@ def main() -> int:
             properties(browser, base)
             create_meter(browser, base)
             estimated(browser, base)
+            statistik(browser, base)
             browser.close()
     finally:
         server.shutdown()

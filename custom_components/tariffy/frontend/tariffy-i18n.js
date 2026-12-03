@@ -294,6 +294,11 @@ export const I18N = {
     statBase: "Base fees for the term", statRefund: "Expected refund", statDue: "Expected back payment",
     statAdvice: "Recommended monthly instalment: {v} instead of {a}", statTerms: "Cost overview per term",
     statProjected: "projected", statChange: "Consumption per day compared with the term before",
+    statLoading: "Loading the meter history …", statNoData: "The meter has no long-term statistics yet.",
+    statCurve: "Consumption in this term", statSoFarShort: "so far", statForecastShort: "forecast",
+    statMonthly: "Consumption per month", stat12: "Last 12 months", statLast12: "last 12 months", statYearN: "{y}",
+    statPrevYear: "a year before", statHeatmap: "Consumption heatmap", statPartial: "partly recorded",
+    statAllYears: "Show all years", statFewerYears: "Show fewer years",
   },
   de: {
     overview: "Übersicht", costs: "Kosten", contracts: "Verträge",
@@ -589,5 +594,10 @@ export const I18N = {
     statBase: "Grundgebühren für den Vertragszeitraum", statRefund: "Rückerstattung (erwartet)", statDue: "Nachzahlung (erwartet)",
     statAdvice: "Empfohlener monatlicher Abschlag: {v} anstelle {a}", statTerms: "Kostenüberblick je Laufzeit",
     statProjected: "hochgerechnet", statChange: "Verbrauch je Tag im Vergleich zur vorigen Laufzeit",
+    statLoading: "Zählerverlauf wird geladen …", statNoData: "Für den Zähler gibt es noch keine Langzeitstatistik.",
+    statCurve: "Verbrauch in dieser Laufzeit", statSoFarShort: "bisher", statForecastShort: "Prognose",
+    statMonthly: "Verbrauch je Monat", stat12: "Letzte 12 Monate", statLast12: "letzte 12 Monate", statYearN: "{y}",
+    statPrevYear: "Vorjahr", statHeatmap: "Verbrauchs-Heatmap", statPartial: "teilweise erfasst",
+    statAllYears: "Alle Jahre anzeigen", statFewerYears: "Weniger Jahre anzeigen",
   },
 };

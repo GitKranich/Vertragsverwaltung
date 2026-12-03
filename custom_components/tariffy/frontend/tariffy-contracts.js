@@ -156,8 +156,10 @@ export default ({ h, icon, isNum, METERED }) => class {
     );
     if (this._open.has(c.entry_id)) details.setAttribute("open", "");
     details.addEventListener("toggle", () => {
-      if (details.open) this._open.add(c.entry_id);
-      else this._open.delete(c.entry_id);
+      if (details.open) {
+        this._open.add(c.entry_id);
+        this._statOpened(c); // the statistics ask for the history of the meter now
+      } else this._open.delete(c.entry_id);
     });
     return details;
   }
