@@ -24,12 +24,46 @@ Sowohl der aktuelle Zählerstand als auch der historische Wert zum Vertragsbegin
 > eintragen — der hat dann Vorrang vor beiden automatischen Methoden.
 
 
+## Schlussablesung: gemeldeter Zählerstand und Schlussrechnung
+
+Zum Vertragsende meldest du dem Anbieter einen Zählerstand; mit ihm rechnet er die Schlussrechnung. Diesen Stand
+trägst du im Panel in den Vertragsdetails unter **Schlussablesung → „Gemeldeten Zählerstand eintragen“** ein
+(Ablesedatum und Stand, beim Zweitarifzähler beide Register). „Wert aus der Statistik übernehmen“ schlägt den Stand
+vor, den die Zählerstatistik an diesem Tag hatte.
+
+Tariffy rechnet damit die **voraussichtliche Schlussrechnung**:
+
+```
+Verbrauch = gemeldeter Stand − Anfangsstand          (Gas in m³, abgerechnet in kWh)
+Kosten    = Verbrauch × Arbeitspreis (je Preisabschnitt) + Grundpreis bis Vertragsende
+Ergebnis  = Abschläge der Laufzeit − Kosten (+ Neukundenbonus)
+```
+
+Der Anfangsstand ist der eingetragene „Zählerstand bei Vertragsbeginn“ oder der Stand der Statistik am
+Vertragsbeginn. Das Ergebnis ersetzt die Hochrechnung „Guthaben / Nachzahlung zum Vertragsende“.
+
+**Beim Wechsel zum Folgevertrag**
+
+- kommt die Laufzeit mit dem gemeldeten Verbrauch, den Kosten der Schlussrechnung und dem Endstand in die Historie;
+- wird der gemeldete Stand der **Anfangsstand des Folgevertrags** (gleicher Zähler vorausgesetzt). So geht zwischen
+  Schluss- und Anfangsstand nichts verloren und nichts zählt doppelt. Die Vertragsdetails zeigen „Anfangsstand … aus
+  der Schlussablesung vom …“.
+
+Meldest du den Stand erst nach dem Wechsel, trägst du ihn in der Historie bei der Laufzeit als **„Zählerstand am
+Ende“** ein und hakst „Als Anfangsstand des laufenden Vertrags übernehmen“ an (nur für die Laufzeit direkt vor dem
+laufenden Vertrag).
+
+> Ist der Anfangsstand höher als der aktuelle Zählerstand (Zähler getauscht), rechnet Tariffy mit der Statistik
+> weiter und weist in den Vertragsdetails darauf hin. Weicht der gemeldete Stand deutlich von der Zählerstatistik
+> ab, zeigt der Sensor vermutlich nicht den Zählerstand; auch darauf weist das Panel hin.
+
+
 ## Verbrauch letzte Laufzeit & empfohlener Abschlag
 
 Beim Tarifwechsel friert Tariffy den Gesamtverbrauch der ablaufenden Vertragslaufzeit ein:
 
 ```
-Verbrauch (Letzte Laufzeit) = Zählerstand am Wechseltag − Zählerstand am Vertragsbeginn
+Verbrauch (Letzte Laufzeit) = Zählerstand am Wechseltag (mit Schlussablesung: gemeldeter Stand) − Zählerstand am Vertragsbeginn
 Abschlag (Empfohlen)        = (Letzte Laufzeit × neuer Arbeitspreis + neuer Grundpreis × Monate) / Monate
 ```
 

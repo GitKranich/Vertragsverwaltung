@@ -17,9 +17,23 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from . import abfall, abfallkalender, ablesung, backup, dokumente, history, leerungen, meter_import, objekte, verlauf, zaehler
-from .const import CONF_VERBRAUCH_SENSOR, CONF_ZAEHLERSTAND_EINGABE, DOMAIN
+from . import (
+    abfall,
+    abfallkalender,
+    ablesung,
+    backup,
+    dokumente,
+    history,
+    leerungen,
+    meter_import,
+    objekte,
+    schlussablesung,
+    verlauf,
+    zaehler,
+)
+from .const import CONF_VERBRAUCH_SENSOR, CONF_VERBRAUCH_SENSOR_NT, CONF_ZAEHLERSTAND_EINGABE, DOMAIN
 from .panel import SIGNAL_CONTRACTS, async_notify, async_snapshot
+from .werte import parse_date
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -180,6 +194,8 @@ async def ws_history_calc(hass: HomeAssistant, connection, msg: dict[str, Any]) 
         vol.Required("entry_id"): str,
         vol.Required("values"): HISTORY_VALUES,
         vol.Optional("index"): vol.All(int, vol.Range(min=0)),
+        # den Zaehlerstand am Ende dieser Laufzeit als Anfangsstand des laufenden Vertrags uebernehmen
+        vol.Optional("startwert"): bool,
     }
 )
 @websocket_api.async_response
@@ -194,8 +210,95 @@ async def ws_history_save(hass: HomeAssistant, connection, msg: dict[str, Any]) 
     except history.HistoryError as err:
         connection.send_error(msg["id"], err.code, err.code)
         return
+    startwert = False
+    if msg.get("startwert"):
+        try:
+            schlussablesung.startwert_aus_laufzeit(hass, entry, index)
+            startwert = True
+        except schlussablesung.SchlussFehler as err:
+            # die Laufzeit ist gespeichert; nur der Anfangsstand nicht
+            await entry.runtime_data.async_refresh()
+            connection.send_error(msg["id"], err.code, err.code)
+            return
     await entry.runtime_data.async_refresh()
-    connection.send_result(msg["id"], {"index": index})
+    connection.send_result(msg["id"], {"index": index, "startwert": startwert})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/schluss_save",
+        vol.Required("entry_id"): str,
+        vol.Required("values"): HISTORY_VALUES,
+    }
+)
+@websocket_api.async_response
+async def ws_schluss_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Traegt den an den Anbieter gemeldeten Zaehlerstand ein (Schlussablesung) oder ersetzt ihn."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        schlussablesung.speichern(hass, entry, msg["values"])
+    except schlussablesung.SchlussFehler as err:
+        connection.send_error(msg["id"], err.code, err.code)
+        return
+    await entry.runtime_data.async_refresh()
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/schluss_delete",
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_schluss_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Entfernt die Schlussablesung; es gilt wieder die Hochrechnung zum Vertragsende."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    try:
+        schlussablesung.loeschen(hass, entry)
+    except schlussablesung.SchlussFehler as err:
+        connection.send_error(msg["id"], err.code, err.code)
+        return
+    await entry.runtime_data.async_refresh()
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "tariffy/schluss_vorschlag",
+        vol.Required("entry_id"): str,
+        vol.Required("datum"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_schluss_vorschlag(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Zaehlerstand am Ende eines Tages laut Statistik (heute: der aktuelle), als Vorschlag fuer die Schlussablesung."""
+    entry = _loaded_entry(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Contract not found or not loaded")
+        return
+    tag = parse_date(msg["datum"])
+    if tag is None:
+        connection.send_error(msg["id"], "invalid_datum", "invalid_datum")
+        return
+    coordinator = entry.runtime_data
+    nt = entry.data.get(CONF_VERBRAUCH_SENSOR_NT) if schlussablesung.zweizaehler(entry.data) else None
+    connection.send_result(
+        msg["id"],
+        {
+            "zaehlerstand": await coordinator._schluss_stand_statistik(entry.data.get(CONF_VERBRAUCH_SENSOR), tag),
+            "zaehlerstand_nt": await coordinator._schluss_stand_statistik(nt, tag) if nt else None,
+        },
+    )
 
 
 @websocket_api.require_admin
@@ -1063,6 +1166,9 @@ COMMANDS = (
     ws_history_save,
     ws_history_delete,
     ws_renew,
+    ws_schluss_save,
+    ws_schluss_delete,
+    ws_schluss_vorschlag,
     ws_einmal_save,
     ws_einmal_delete,
     ws_abschlag_korrektur,

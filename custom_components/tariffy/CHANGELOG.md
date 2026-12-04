@@ -7,6 +7,22 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.46.0-beta.1] - 2026-12-04
+
+### Hinzugefügt
+
+- **Schlussablesung:** In den Vertragsdetails von Strom-, Gas- und Wasserverträgen lässt sich der an den Anbieter gemeldete Zählerstand mit Ablesedatum eintragen (beim Zweitarifzähler beide Register, Vorschlag aus der Zählerstatistik). Tariffy rechnet daraus die voraussichtliche Schlussrechnung: Verbrauch bis zum gemeldeten Stand (je Preisabschnitt mit dessen Arbeitspreis, Gas in kWh), Grundpreis und Abschläge bis zum Vertragsende, Guthaben oder Nachzahlung. Sie ersetzt die Hochrechnung zum Vertragsende.
+- **Gemeldeter Stand als Anfangsstand des Folgevertrags:** Beim Wechsel kommt die Laufzeit mit dem gemeldeten Verbrauch und ihrem Endstand in die Historie, und der Stand wird der „Zählerstand bei Vertragsbeginn“ des Folgevertrags (nur am selben Zähler). Die Vertragsdetails zeigen, woher der Anfangsstand stammt.
+- **Zählerstand am Ende in der Historie:** Eine Laufzeit kann ihren Endstand bekommen; der Verbrauch ergibt sich dann aus End- minus Anfangsstand. Der Endstand der Laufzeit direkt vor dem laufenden Vertrag lässt sich als dessen Anfangsstand übernehmen (für Stände, die erst nach dem Wechsel gemeldet wurden).
+- Neue WebSocket-Befehle `tariffy/schluss_save`, `tariffy/schluss_delete`, `tariffy/schluss_vorschlag`; `tariffy/history_save` mit `startwert`. Neue Panel-Werte `schlussablesung`, `schluss_*`, `startwert`, `startwert_quelle`, `startwert_zu_hoch`, `zaehler_einheit`.
+
+### Geändert
+
+- **Anfangsstand über dem aktuellen Zählerstand** (Zähler getauscht): Statt eines negativen Verbrauchs rechnet Tariffy mit der Statistik weiter und weist im Panel darauf hin.
+- **Verbrauch der letzten Laufzeit mit eingetragenem Anfangsstand:** Beim Wechsel wird er jetzt eingefroren (aktueller Stand minus Anfangsstand); bisher blieb er in diesem Fall leer.
+
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0] - 2026-12-04
 
 Diese Version fasst die Betas `1.45.0-beta.1` bis `1.45.0-beta.4` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; die Sensoren bleiben gleich.

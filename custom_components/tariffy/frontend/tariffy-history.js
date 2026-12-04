@@ -22,6 +22,13 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
       spec("verbrauch", "number", { auto: true }), spec("kosten", "number", { auto: true }),
       spec("abschlag_gezahlt", "number", { auto: true }), spec("saldo", "number", { auto: true, min: null }),
     ];
+    // electricity, gas, water: the meter reading at the end (reported to the provider); the consumption follows from it,
+    // and it can become the start reading of the running contract
+    if (METERED.has(target.sparte)) {
+      fields.splice(fields.findIndex((f) => f.name === "verbrauch"), 0, spec("zaehlerstand_ende", "number"),
+        ...(target.sparte === "electricity_ht_nt" ? [spec("zaehlerstand_ende_nt", "number")] : []));
+      if (target.hat_zaehler && !target.archiviert) fields.push(spec("startwert", "boolean"));
+    }
     const values = { entry_id: target.entry_id };
     if (term) {
       // the values the user typed in stay filled in; the ones that were worked out are worked out again
@@ -49,7 +56,7 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
       return;
     }
     const seq = ++dlg.calcSeq;
-    const { entry_id: _id, ...rest } = values;
+    const { entry_id: _id, startwert: _start, ...rest } = values;
     let calc = null;
     try {
       calc = await this._hass.callWS({ type: "tariffy/history_calc", entry_id: dlg.values.entry_id, values: rest });
@@ -75,6 +82,7 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
       if (typed) text = this._t("autoOwn");
       else if (f.name === "verbrauch") {
         if (!calc) text = this._t("autoWait");
+        else if (isNum(computed) && calc.source === "ablesung") text = this._t("autoReading");
         else if (isNum(computed)) text = this._t("autoStat", { s: (calc.sensors || []).join(", ") });
         else if (contract && !METERED.has(contract.sparte)) text = this._t("autoFlat");
         else if (!(calc.sensors || []).length) text = this._t("autoNoSensor");
@@ -97,19 +105,35 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
     const { values, errors } = this._collectFlow(dlg);
     dlg.fieldErrors = errors;
     dlg.message = null;
+    const contract = (this._contracts || []).find((c) => c.entry_id === dlg.values.entry_id);
+    if (values.startwert && !errors.startwert) {
+      // only the end reading of the term right before the running contract can be its start reading
+      const gap = contract && contract.beginn && values.ende
+        ? Math.abs(new Date(`${contract.beginn}T00:00:00`) - new Date(`${values.ende}T00:00:00`)) / 86400000 : null;
+      if (!isNum(values.zaehlerstand_ende)) errors.startwert = this._t("termStartNeedsReading");
+      else if (gap === null || gap > 7) errors.startwert = this._t("termStartNotAdjacent");
+    }
     if (Object.keys(errors).length) {
       this._renderTermDialog();
       return;
     }
     dlg.stage = "saving";
     this._renderTermDialog();
-    const { entry_id: _id, ...rest } = values;
+    const { entry_id: _id, startwert, ...rest } = values;
     const message = { type: "tariffy/history_save", entry_id: dlg.values.entry_id, values: rest };
     if (dlg.index !== null) message.index = dlg.index;
+    if (startwert) message.startwert = true;
     try {
       await this._hass.callWS(message);
     } catch (err) {
       if (this._dlg !== dlg) return;
+      if (String((err && err.code) || "") === "startwert_nicht_moeglich") {
+        // the term is saved, only the start reading was not taken over (a newer term exists): saving again would add
+        // the term twice, so the dialog closes; the history shows the term with its end reading
+        this._closeFlow();
+        this._render();
+        return;
+      }
       dlg.stage = "form";
       dlg.message = this._termError(err);
       this._renderTermDialog();
@@ -208,7 +232,11 @@ export default ({ h, icon, isNum, METERED, I18N }) => class {
         ? h("td", { "data-label": this._t("colTermCost") }, this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 }),
           h("span", { class: "t2", text: this._t("estimated") }))
         : cell(this._t("colTermCost"), this._money(isNum(t.kosten) ? t.kosten : t.abschlag_gezahlt, c.currency, { digits: 2 })),
-      cell(this._t("colUsage"), isNum(t.verbrauch) ? `${t.geschaetzt ? "≈ " : ""}${this._num(t.verbrauch, 0)} ${this._unit(c)}` : "–"),
+      h("td", { "data-label": this._t("colUsage") },
+        isNum(t.verbrauch) ? `${t.geschaetzt ? "≈ " : ""}${this._num(t.verbrauch, 0)} ${this._unit(c)}` : "–",
+        isNum(t.zaehlerstand_ende) ? h("span", { class: "t2", text: this._t("histEndReading", {
+          v: [t.zaehlerstand_ende, t.zaehlerstand_ende_nt].filter(isNum).map((v) => this._num(v, 3)).join(" / "),
+        }) }) : null),
       cell(this._t("colTermBalance"), isNum(t.saldo) ? this._money(t.saldo, c.currency, { sign: true, digits: 2 }) : "–", tone(t.saldo)),
       this._isAdmin ? h("td", { class: "act" }, h("span", { class: "acts" },
         this._pl && this._pl.state === "ok" ? h("button", {

@@ -270,6 +270,12 @@ CONF_ABSCHLAG_VORHERIGER_WERT = "_abschlag_vorheriger_wert"
 # Zaehlers den Stichtag nicht abdeckt. Die Vertragsdaten (arbeitspreis, grundpreis, abschlag)
 # bleiben die Werte ab Vertragsbeginn; die Sensoren zeigen den jeweils gueltigen Wert.
 CONF_PREISAENDERUNGEN = "_preisaenderungen"
+# Zuletzt an den Anbieter gemeldeter Zaehlerstand der laufenden Laufzeit (interner Schluessel, Verbrauchsvertraege):
+# {datum, zaehlerstand, zaehlerstand_nt}. Damit rechnet der Anbieter die Schlussrechnung; beim Wechsel wird er der
+# Anfangsstand (CONF_VERBRAUCH_START_WERT) des Folgevertrags. Siehe schlussablesung.py.
+CONF_SCHLUSSABLESUNG = "_schlussablesung"
+# Herkunft eines uebernommenen Anfangsstands: {art: "schlussablesung", datum, wert, wert_nt}
+CONF_STARTWERT_QUELLE = "_startwert_quelle"
 PREISAENDERUNGEN_MAX = 50
 PREISAENDERUNG_SPARTEN = ("electricity", "gas")
 # Pauschalvertraege mit Beitrags-/Preiserhoehung im laufenden Vertrag: neuer Betrag pro Zahlung ab

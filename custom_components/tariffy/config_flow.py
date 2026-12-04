@@ -109,6 +109,8 @@ from .const import (
     MAX_TIERS,
     CONF_VERBRAUCH_SENSOR,
     CONF_VERBRAUCH_START_WERT,
+    CONF_SCHLUSSABLESUNG,
+    CONF_STARTWERT_QUELLE,
     CONF_WASSER_EINHEIT,
     DOMAIN,
     ENERGIE_SPARTEN,
@@ -261,6 +263,10 @@ _INTERNER_ZUSTAND = (
     CONF_BEHAELTER,
     # ohne Auswahlfeld (nur ein Objekt) bleibt der Vertrag in seinem Objekt
     CONF_OBJEKT,
+    # im Panel eingetragene Schlussablesung und die Herkunft eines uebernommenen Anfangsstands (die Anzeige prueft,
+    # ob der Anfangsstand noch der uebernommene ist)
+    CONF_SCHLUSSABLESUNG,
+    CONF_STARTWERT_QUELLE,
 )
 
 

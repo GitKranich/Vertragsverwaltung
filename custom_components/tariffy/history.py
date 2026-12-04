@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from . import coordinator as coord, dokumente
+from .schlussablesung import ANSCHLUSS_TAGE
 from .const import (
     CONF_DOKUMENTE,
     CONF_ABSCHLAG,
@@ -62,6 +63,7 @@ from .const import (
     GAS_SPARTE,
     HISTORIE_MAX,
     METERED_SPARTEN,
+    SPARTE_ELECTRICITY_HT_NT,
     WASSER_SPARTE,
     ZAHLWEISE_MONATE,
 )
@@ -77,6 +79,8 @@ NUMBER_FIELDS = (
     "saldo",
 )
 AUTO_FIELDS = ("verbrauch", "kosten", "abschlag_gezahlt", "saldo")
+# Zaehlerstaende am Ende einer Laufzeit (der an den Anbieter gemeldete Schlussstand; roh, in der Einheit des Zaehlers)
+STAND_FIELDS = ("zaehlerstand_ende", "zaehlerstand_ende_nt")
 TEXT_FIELDS = ("anbieter", "tarif")
 
 
@@ -139,6 +143,43 @@ async def _verbrauch_aus_statistik(
     return round(total, 2), sensors
 
 
+def _vorgaenger_stand(entry: ConfigEntry, beginn: date, feld: str) -> float | None:
+    """Endstand der Laufzeit, die (fast) nahtlos vor `beginn` endet: der Anfangsstand der folgenden."""
+    for term in entry.data.get(CONF_HISTORIE) or []:
+        if not isinstance(term, dict):
+            continue
+        ende = coord._parse_date(term.get(CONF_ENDE))
+        stand = coord._f(term.get(feld))
+        if ende is not None and stand is not None and 0 <= (beginn - ende).days <= ANSCHLUSS_TAGE:
+            return stand
+    return None
+
+
+async def _verbrauch_aus_staenden(
+    hass: HomeAssistant, entry: ConfigEntry, beginn: date, staende: dict[str, float | None]
+) -> tuple[float | None, list[str]]:
+    """Verbrauch aus dem Zaehlerstand am Ende: Endstand minus Anfangsstand. Der Anfangsstand ist der Endstand der
+    Laufzeit davor oder, ohne ihn, der rohe Stand der Statistik am Beginn."""
+    paare = [(CONF_VERBRAUCH_SENSOR, "zaehlerstand_ende")]
+    if entry.data.get(CONF_SPARTE) == SPARTE_ELECTRICITY_HT_NT and entry.data.get(CONF_VERBRAUCH_SENSOR_NT):
+        paare.append((CONF_VERBRAUCH_SENSOR_NT, "zaehlerstand_ende_nt"))
+    summe = 0.0
+    sensoren: list[str] = []
+    for sensor_key, feld in paare:
+        sensor = entry.data.get(sensor_key)
+        stand = staende.get(feld)
+        if not sensor or stand is None:
+            return None, sensoren
+        sensoren.append(sensor)
+        start = _vorgaenger_stand(entry, beginn, feld)
+        if start is None:
+            start = (await coord._get_historic_value(hass, sensor, beginn))[1]
+        if start is None or stand < start:
+            return None, sensoren
+        summe += (stand - start) * await coord._einheit_faktor(hass, sensor)
+    return round(summe, 2), sensoren
+
+
 async def async_calc(
     hass: HomeAssistant, entry: ConfigEntry, values: dict[str, Any]
 ) -> dict[str, Any]:
@@ -155,6 +196,10 @@ async def async_calc(
     verbrauch = number["verbrauch"]
     source = "manual" if verbrauch is not None else None
     sensors: list[str] = []
+    staende = {name: _number(values.get(name), name) for name in STAND_FIELDS}
+    if metered and verbrauch is None and staende["zaehlerstand_ende"] is not None:
+        verbrauch, sensors = await _verbrauch_aus_staenden(hass, entry, beginn, staende)
+        source = "ablesung" if verbrauch is not None else None
     if metered and verbrauch is None:
         verbrauch, sensors = await _verbrauch_aus_statistik(hass, entry, beginn, ende)
         source = "statistics" if verbrauch is not None else None
@@ -222,6 +267,11 @@ async def async_build_term(
         # was der Nutzer selbst eingetragen hat (der Rest wird beim Bearbeiten neu berechnet)
         "eigene": [name for name in AUTO_FIELDS if number[name] is not None],
     }
+    if entry.data.get(CONF_SPARTE) in METERED:
+        for name in STAND_FIELDS:
+            stand = _number(values.get(name), name)
+            if stand is not None:
+                term[name] = stand
     return term
 
 

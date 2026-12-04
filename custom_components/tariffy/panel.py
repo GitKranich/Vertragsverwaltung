@@ -165,6 +165,23 @@ CONTRACT_FIELDS = (
     "kosten_gesamt_vollstaendig",
     "laufzeiten_anzahl",
     "seit",
+    # Schlussablesung: der an den Anbieter gemeldete Stand und die Schlussrechnung daraus
+    "schlussablesung",
+    "schlussablesung_moeglich",
+    "schluss_verbrauch",
+    "schluss_verbrauch_ht",
+    "schluss_verbrauch_nt",
+    "schluss_methode",
+    "schluss_kosten",
+    "schluss_grundkosten",
+    "schluss_abschlaege",
+    "schluss_saldo",
+    "schluss_hinweise",
+    "schluss_stand_statistik",
+    "startwert",
+    "startwert_nt",
+    "startwert_quelle",
+    "startwert_zu_hoch",
 )
 NEXT_FIELDS = ("beginn", "ende", "anbieter", "tarif", "arbeitspreis", "abschlag")
 
@@ -204,6 +221,8 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     # ohne Verbrauchssensor bietet das Panel "Zaehler anlegen" an
     payload["hat_zaehler"] = bool(sensor_id)
     payload["verbrauch_einheit"] = "kWh" if str(unit or "").strip().lower() in ("wh", "mwh") else unit
+    # Zaehlerstaende (Schlussablesung, Anfangsstand) sind roh, in der Einheit des Zaehlersensors
+    payload["zaehler_einheit"] = unit
     # verknuepfte Paperless-Dokumente: nur Verweise; Vorschau und Download prueft die Paperless-Integration
     payload["dokumente"] = dokumente.payload(entry.data.get(CONF_DOKUMENTE))
     # ... fuer den geplanten Folgevertrag (nur solange er geplant ist) und bei jeder frueheren Laufzeit

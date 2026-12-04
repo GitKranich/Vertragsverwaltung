@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.0-beta.1] - 2026-12-04
+
+### Added
+
+- **Final meter reading:** in the contract details of electricity, gas and water contracts you can enter the meter reading reported to the provider with its reading date (both registers for a dual-rate meter, suggestion from the meter statistics). Tariffy works out the expected final bill from it: consumption up to the reported reading (per price period with its unit price, gas in kWh), base price and instalments up to the end of the contract, refund or back payment. It replaces the forecast to the end of the contract.
+- **Reported reading as start reading of the next contract:** at the switch the term goes into the history with the reported consumption and its end reading, and the reading becomes the "meter reading at contract start" of the next contract (same meter only). The contract details show where the start reading comes from.
+- **End reading in the history:** a term can get its end reading; its consumption is then end reading minus start reading. The end reading of the term right before the running contract can be taken over as its start reading (for readings reported after the switch).
+- New WebSocket commands `tariffy/schluss_save`, `tariffy/schluss_delete`, `tariffy/schluss_vorschlag`; `tariffy/history_save` takes `startwert`. New panel values `schlussablesung`, `schluss_*`, `startwert`, `startwert_quelle`, `startwert_zu_hoch`, `zaehler_einheit`.
+
+### Changed
+
+- **Start reading above the current meter reading** (meter replaced): instead of a negative consumption Tariffy keeps calculating from the statistics and says so in the panel.
+- **Consumption of the last term with an entered start reading:** it is now frozen at the switch (current reading minus start reading); before, it stayed empty in this case.
+
+- Reload the browser page once after the update (Ctrl+F5).
+
 ## [1.45.0] - 2026-12-04
 
 This release brings together the betas `1.45.0-beta.1` to `1.45.0-beta.4`. **Existing contracts keep working without any change**; the sensors stay the same.

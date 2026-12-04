@@ -567,9 +567,10 @@ class TestTariffSwitch:
         assert entry.data["anbieter"] == "Neuer Anbieter"
         assert "verbrauch_letzte_laufzeit" not in entry.data
 
-    async def test_cold_start_switch_with_manual_start_value_is_unchanged(self, setup_contract):
-        # Users with a manual start value never had the consumption frozen;
-        # this must not start producing different numbers.
+    async def test_cold_start_switch_with_manual_start_value_freezes_meter_minus_start(self, setup_contract):
+        # With a start value (entered, or taken over from the final reading of the term before) the
+        # consumption is frozen like in the regular update: meter now minus start value. Earlier
+        # versions froze nothing, so the next contract had no consumption of its predecessor.
         entry, _ = await setup_contract(
             {**STROM, "verbrauch_start_wert": 1000.0},
             today="2026-07-12",
@@ -579,7 +580,7 @@ class TestTariffSwitch:
             sensor_states={SENSOR: "2481.17"},
         )
         assert entry.data["anbieter"] == "Neuer Anbieter"
-        assert "verbrauch_letzte_laufzeit" not in entry.data
+        assert entry.data["verbrauch_letzte_laufzeit"] == pytest.approx(1481.17)
 
     async def test_cold_start_switch_sums_both_dual_tariff_registers(self, setup_contract):
         entry, _ = await setup_contract(

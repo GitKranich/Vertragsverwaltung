@@ -103,6 +103,7 @@ export default ({ h, icon, isNum, METERED }) => class {
         row(this._t("totalCost"), this._total(c) ? `${this._total(c).value} · ${this._total(c).since}` : null),
       ]),
       this._meterSection(c),
+      this._schlussSection(c),
       this._preisSection(c),
       this._onceSection(c),
       this._docSection(c),
