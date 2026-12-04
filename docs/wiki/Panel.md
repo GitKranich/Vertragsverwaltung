@@ -136,7 +136,11 @@ Mit der Integration [Paperless-ngx Insights](https://github.com/VexMex/paperless
 
 Administratoren verknüpfen ein Dokument über **Dokument verknüpfen**: Das Suchfeld ist mit dem Anbieter vorbelegt, gesucht wird im Volltext oder im Titel; einen Treffer anklicken, optional eine **Bezeichnung** vergeben (z. B. „Vertrag“, „Preisbrief 2026“), speichern. Über den Stift lässt sich die Bezeichnung ändern oder die Verknüpfung entfernen.
 
-Tariffy speichert nur den Verweis (Dokument-ID, Titel, Datum, Bezeichnung), nie das Dokument. Suche, Vorschau und Download laufen über Paperless-ngx Insights mit dessen eigener Rechteprüfung: Wer dort keinen Zugriff hat, sieht die Verknüpfungen, kann die Dokumente aber nicht öffnen. Die Verknüpfungen bleiben beim Bearbeiten, Verlängern und beim Tarifwechsel erhalten, stehen in der Sicherung und sind im Diagnose-Download geschwärzt. Ohne Paperless-ngx Insights gibt es den Block nicht.
+Tariffy speichert nur den Verweis (Dokument-ID, Titel, Datum, Bezeichnung), nie das Dokument. Suche, Vorschau und Download laufen über Paperless-ngx Insights mit dessen eigener Rechteprüfung: Wer dort keinen Zugriff hat, sieht die Verknüpfungen, kann die Dokumente aber nicht öffnen. Die Verknüpfungen stehen in der Sicherung und sind im Diagnose-Download geschwärzt. Ohne Paperless-ngx Insights gibt es den Block nicht.
+
+**Dokumente gehören zu einer Laufzeit.** Beim Tarifwechsel (automatisch oder „Jetzt wechseln“), beim Verlängern und beim Archivieren gehen die Dokumente des Vertrags mit der endenden Laufzeit in die **Historie**. Dort stehen sie unter ihrer Laufzeit und lassen sich weiter öffnen und herunterladen; Administratoren können über das Dokument-Symbol einer Laufzeit auch nachträglich Dokumente zu ihr verknüpfen (etwa die Jahresabrechnung). Beim Wiederherstellen eines archivierten Vertrags kommen seine Dokumente zurück. Beim Bearbeiten des Vertrags bleibt alles, wie es ist.
+
+**Dokumente für den Folgevertrag:** Ist ein Folgevertrag geplant, steht neben ihm der Block **Dokumente Folgevertrag** mit **Dokument für Folgevertrag verknüpfen** (die Suche ist mit dem neuen Anbieter vorbelegt). Diese Dokumente werden am Wechseltag die Dokumente des Vertrags. Wird der Plan verworfen (Formular ohne Wechseldatum gespeichert), verschwinden auch ihre Verknüpfungen; in Paperless bleiben die Dokumente unberührt.
 
 ## Folgevertrag planen
 

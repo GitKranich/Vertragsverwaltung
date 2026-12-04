@@ -7,6 +7,63 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-04
+
+Diese Version fasst die Betas `1.45.0-beta.1` bis `1.45.0-beta.4` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; die Sensoren bleiben gleich.
+
+### Hinzugefügt
+
+- **Statistik für Strom-, Gas- und Wasserverträge** oben in den Vertragsdetails: Ringe (Durchschnitt pro Tag, Woche, Monat oder Jahr im Vergleich zur vorigen Laufzeit; Verbrauch und Kosten bisher; geschätzter Restverbrauch), Balken (geleistete Vorauszahlungen mit Bonus, verbrauchsabhängige Kosten mit Arbeitspreis, Grundgebühren, erwartete Rückerstattung oder Nachzahlung) und der empfohlene monatliche Abschlag.
+- **Diagramme aus der Zählerstatistik:** Verbrauch in dieser Laufzeit mit Prognose bis zum Ende, Verbrauch je Monat (letzte 12 Monate oder ein Kalenderjahr, mit Vorjahr) und eine Verbrauchs-Heatmap über bis zu zehn Jahre mit schraffierten Prognosemonaten.
+- **Kostenüberblick nach Vertragslaufzeit, Jahr, Monat oder Woche** mit der Veränderung zum vorigen Zeitraum (Verbrauch oder Kosten je Tag) und einem Diagramm der Kostenentwicklung mit Durchschnittspreis je Einheit. Kalenderzeiträume werden mit den Preisen jedes Tages aus Historie und Preisänderungen bewertet.
+- **Dokumente für den geplanten Folgevertrag**; sie werden am Wechseltag zu den Dokumenten des Vertrags.
+- Neuer WebSocket-Befehl `tariffy/verlauf` (nur lesend) und neue Panel-Werte `kosten_prognose_gesamt`, `grundkosten_bisher`, `grundkosten_gesamt`, `prognose_monate`.
+
+### Geändert
+
+- **Verknüpfte Dokumente gehören zu einer Laufzeit:** Bei Tarifwechsel, Verlängerung und Archivieren wandern sie mit der endenden Laufzeit in die Historie und werden dort angezeigt.
+
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.45.0-beta.4] - 2026-12-03
+
+### Hinzugefügt
+
+- **Kostenüberblick nach Vertragslaufzeit, Jahr, Monat oder Woche** in der Statistik von Strom-, Gas- und Wasserverträgen. Vertragslaufzeit: jede Laufzeit der Historie und die laufende (hochgerechnet bis zum Ende). Jährlich, monatlich (bis 36 Monate) und wöchentlich (26 Kalenderwochen): Verbrauch aus der Zählerstatistik, bewertet mit den Preisen jedes Tages aus den Laufzeiten der Historie und den Preisänderungen der laufenden Laufzeit (Gas mit Brennwert, Wasser mit Abwasser, Grundpreis je Tag). Das laufende Jahr zeigt zusätzlich die Hochrechnung mit der Prognose der kommenden Monate.
+- **Kostenentwicklung:** ein Diagramm mit den Kosten je Zeitraum als Balken (der hochgerechnete Teil heller) und dem Durchschnittspreis je Einheit mit Grundpreis als Linie. Jede Zeile zeigt den Durchschnittspreis ebenfalls.
+- **Veränderung zum vorigen Zeitraum** umschaltbar zwischen Verbrauch und Kosten (je Tag, damit unterschiedlich lange Zeiträume vergleichbar bleiben).
+- `tariffy/verlauf` liefert zusätzlich `perioden` (`jahr`, `monat`, `woche`) und Tageswerte mindestens der letzten 26 Wochen.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.45.0-beta.3] - 2026-12-03
+
+### Hinzugefügt
+
+- **Diagramme in der Statistik von Strom-, Gas- und Wasserverträgen**, aus der Langzeitstatistik des Zählers (beim Zweizählertarif beider Zähler), geladen beim Aufklappen der Vertragsdetails:
+  - **Verbrauch in dieser Laufzeit:** Tag für Tag seit Laufzeitbeginn, dazu die Prognose bis zum Ende als gepunktete Linie.
+  - **Verbrauch je Monat:** die letzten 12 Monate oder ein Kalenderjahr, die gleichen Monate ein Jahr davor gestrichelt, der laufende und die kommenden Monate der Laufzeit mit der Prognose.
+  - **Verbrauchs-Heatmap:** jeder Monat der letzten Jahre (fünf, oder alle bis zu zehn Jahre), eingefärbt vom kleinsten bis zum größten Monat; die kommenden Monate der Laufzeit schraffiert mit der Prognose. Ein Monat zeigt angetippt seinen Wert.
+- Neuer WebSocket-Befehl `tariffy/verlauf` (nur lesend, für jeden Nutzer, der das Panel sieht): Monats- und Tagesverbrauch des Zählers und der Restverbrauch je Monat (neuer Coordinator-Wert `prognose_monate`).
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.45.0-beta.2] - 2026-12-03
+
+### Hinzugefügt
+
+- **Statistik für Strom-, Gas- und Wasserverträge** oben in den Vertragsdetails (Reiter Verträge): drei Ringe (Durchschnittsverbrauch und -kosten pro Tag, Woche, Monat oder Jahr im Vergleich zur vorigen Laufzeit; Verbrauch und Kosten bisher in dieser Laufzeit; geschätzter Restverbrauch mit seinen Kosten), Balken für die geleisteten Vorauszahlungen (mit Neukundenbonus), die verbrauchsabhängigen Kosten mit dem Arbeitspreis, die Grundgebühren der Laufzeit und die erwartete Rückerstattung oder Nachzahlung, der empfohlene monatliche Abschlag und ein Kostenüberblick über alle Laufzeiten (die laufende hochgerechnet bis zum Ende) mit der Veränderung des Verbrauchs je Tag gegenüber der vorigen Laufzeit.
+- Neue Werte für das Panel: `kosten_prognose_gesamt` (Kosten bis Vertragsende, ohne Bonus), `grundkosten_bisher` und `grundkosten_gesamt` (Grundpreis-Anteil). Die Sensoren bleiben unverändert.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.45.0-beta.1] - 2026-12-01
+
+### Geändert
+
+- **Verknüpfte Dokumente gehören zu einer Laufzeit.** Beim Tarifwechsel (automatisch oder "Jetzt wechseln"), beim Verlängern und beim Archivieren gehen die Dokumente des Vertrags jetzt mit der endenden Laufzeit in die Historie (Schlüssel `dokumente` der Laufzeit), statt am Vertrag zu bleiben; beim Wiederherstellen eines archivierten Vertrags kommen sie zurück. Die Historie zeigt sie unter ihrer Laufzeit mit Öffnen, Herunterladen und In Paperless öffnen; Administratoren können dort auch Dokumente zu einer früheren Laufzeit verknüpfen. Bearbeiten einer Laufzeit behält ihre Dokumente.
+
+### Hinzugefügt
+
+- **Dokumente für den geplanten Folgevertrag.** Solange ein Folgevertrag geplant ist, verknüpft der Block "Dokumente Folgevertrag" Dokumente für ihn (Suche mit dem neuen Anbieter vorbelegt; gespeichert als `_dokumente_folge`). Am Wechseltag werden sie die Dokumente des Vertrags. Wird der Plan verworfen, verschwinden ihre Verknüpfungen. WebSocket `tariffy/dokument_save` und `tariffy/dokument_delete` nehmen `ziel` (`vertrag`, `folge`, `laufzeit`) und `laufzeit` (Position der Laufzeit); ohne sie ändert sich nichts. Eine Sicherung darf jetzt eine Ebene tiefer sein (Historie > Laufzeit > Dokumente > Verweis).
+
 ## [1.44.2] - 2026-11-30
 
 ### Behoben

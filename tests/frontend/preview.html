@@ -55,6 +55,69 @@
         return { values: { verbrauch, kosten, abschlag_gezahlt: paid, saldo },
           source: v.verbrauch !== undefined ? "manual" : "statistics", sensors: ["sensor.strom_haus"], months: 11.99 };
       }
+      if (message.type === "tariffy/verlauf") { // the history of the meter: months since 2023, days of the term, the forecast
+        if (params.get("verlauf") === "none") return { monate: [], tage: [], prognose: [], zaehler: true };
+        const c = contractList.find((x) => x.entry_id === message.entry_id) || {};
+        const season = [1.25, 1.15, 1.05, 0.95, 0.85, 0.8, 0.8, 0.82, 0.9, 1.0, 1.15, 1.28];
+        const base = c.sparte === "gas" ? 900 : c.sparte === "water" ? 9 : 270;
+        const monate = [];
+        for (let y = 2023; y <= 2026; y += 1) {
+          for (let m = 0; m < 12; m += 1) {
+            if (y === 2026 && m > 6) break;
+            const v = Math.round(base * season[m] * (1 + 0.04 * ((y * 7 + m * 3) % 5 - 2)) * 1000) / 1000;
+            monate.push({ monat: `${y}-${String(m + 1).padStart(2, "0")}`, verbrauch: y === 2026 && m === 6 ? Math.round(v * 11 / 31) : v,
+              teil: (y === 2023 && m === 0) || (y === 2026 && m === 6) });
+          }
+        }
+        const tage = [];
+        const begin = new Date(`${c.beginn || "2026-01-01"}T00:00:00`);
+        for (let d = new Date(begin); d < new Date("2026-07-12T00:00:00"); d.setDate(d.getDate() + 1)) {
+          tage.push({ tag: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+            verbrauch: Math.round(base * season[d.getMonth()] / 30.4 * 1000) / 1000 });
+        }
+        const prognose = [];
+        const rest = Math.max(0, (c.verbrauch_hochgerechnet || 0) - (c.verbrauch_bisher || 0));
+        const end = c.ende ? new Date(`${c.ende}T00:00:00`) : null;
+        if (end && rest) {
+          const today = new Date("2026-07-12T00:00:00");
+          const days = (end - today) / 86400000;
+          for (let d = new Date(today); d < end;) {
+            const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+            const to = next < end ? next : end;
+            prognose.push({ monat: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, verbrauch: rest * ((to - d) / 86400000) / days });
+            d = to;
+          }
+        }
+        // costs per year, month and week with one price (0.30 per unit, 10 per month), like verlauf.perioden
+        const cost = (v, days) => Math.round((v * 0.3 + days * 10 / 30.44) * 100) / 100;
+        const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const monat = monate.map((m) => {
+          const y = Number(m.monat.slice(0, 4));
+          const mo = Number(m.monat.slice(5, 7));
+          const days = m.teil && y === 2026 ? 11 : new Date(y, mo, 0).getDate();
+          return { von: `${m.monat}-01`, bis: iso(new Date(y, mo, 0)), verbrauch: m.verbrauch, kosten: cost(m.verbrauch, days), teil: m.teil };
+        }).reverse();
+        const jahr = [2026, 2025, 2024, 2023].map((y) => {
+          const ms = monat.filter((m) => m.von.startsWith(String(y)));
+          const v = ms.reduce((a, m) => a + m.verbrauch, 0);
+          const k = Math.round(ms.reduce((a, m) => a + m.kosten, 0) * 100) / 100;
+          const item = { von: `${y}-01-01`, bis: `${y}-12-31`, verbrauch: v, kosten: k, teil: y === 2026 || y === 2023 };
+          if (y === 2026) {
+            const fv = prognose.reduce((a, p) => a + p.verbrauch, 0);
+            item.prognose_verbrauch = v + fv;
+            item.prognose_kosten = Math.round((k + fv * 0.3 + 172 * 10 / 30.44) * 100) / 100;
+          }
+          return item;
+        });
+        const woche = [];
+        for (let i = 0; i < 26; i += 1) {
+          const mon = new Date(2026, 6, 6 - 7 * i);
+          const days = i === 0 ? 6 : 7;
+          const v = Math.round(base * season[mon.getMonth()] / 30.4 * days * 1000) / 1000;
+          woche.push({ von: iso(mon), bis: iso(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)), verbrauch: v, kosten: cost(v, days), teil: i === 0 });
+        }
+        return { monate, tage, prognose, zaehler: true, perioden: { jahr, monat: monat.slice(0, 36), woche } };
+      }
       if (message.type === "tariffy/objekt_aktiv") return { ok: true };
       if (message.type === "tariffy/zaehler_vorschlag") return { name: "Stromzähler Haus", ablesung: "Ablesung", unit: "kWh", device_class: "energy", step: 0.1 };
       if (message.type === "input_number/create") return { id: "stromzahler_haus_ablesung", name: message.name };

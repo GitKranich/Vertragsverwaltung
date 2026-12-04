@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-04
+
+This release brings together the betas `1.45.0-beta.1` to `1.45.0-beta.4`. **Existing contracts keep working without any change**; the sensors stay the same.
+
+### Added
+
+- **Statistics for electricity, gas and water contracts** at the top of the contract details: rings (average per day, week, month or year compared with the term before; consumption and cost so far; estimated remaining consumption), bars (instalments paid with bonus, consumption-based costs with unit price, base fees, expected refund or back payment) and the recommended monthly instalment.
+- **Charts from the meter statistics:** consumption in this term with the forecast to its end, consumption per month (last 12 months or a calendar year, with the year before) and a consumption heatmap of up to ten years with the forecast months hatched.
+- **Cost overview by contract term, year, month or week** with the change against the period before (consumption or cost per day) and a chart of the cost development with the average price per unit. Calendar periods are priced with the prices of each day from the history and the price changes.
+- **Documents for the planned next contract**; they become the documents of the contract on the switch date.
+- New WebSocket command `tariffy/verlauf` (read only) and new panel values `kosten_prognose_gesamt`, `grundkosten_bisher`, `grundkosten_gesamt`, `prognose_monate`.
+
+### Changed
+
+- **Linked documents belong to a term:** at a tariff switch, a renewal and when archiving they go with the ending term into the history and are shown there.
+
+- After the update reload the browser page once (Ctrl+F5).
+
+## [1.45.0-beta.4] - 2026-12-03
+
+### Added
+
+- **Cost overview by contract term, year, month or week** in the statistics of electricity, gas and water contracts. Contract term: every term of the history and the running one (projected to its end). Yearly, monthly (up to 36 months) and weekly (26 calendar weeks): consumption from the meter statistics, priced with the prices of each day from the terms in the history and the price changes of the running term (gas with calorific value, water with waste water, base price per day). The running year also shows its projection with the forecast of the coming months.
+- **Cost development:** a chart with the cost per period as bars (the projected part lighter) and the average price per unit including the base price as a line. Every row shows the average price too.
+- **Change against the period before** switchable between consumption and cost (per day, so that periods of different length stay comparable).
+- `tariffy/verlauf` also returns `perioden` (`jahr`, `monat`, `woche`) and daily values for at least the last 26 weeks.
+- Reload the browser page once after the update (Ctrl+F5).
+
+## [1.45.0-beta.3] - 2026-12-03
+
+### Added
+
+- **Charts in the statistics of electricity, gas and water contracts**, from the long-term statistics of the meter (both meters for a two-rate tariff), loaded when the contract details open:
+  - **Consumption in this term:** day by day since the start of the term, and the forecast to its end as a dotted line.
+  - **Consumption per month:** the last 12 months or a calendar year, the same months a year before as a dashed line, the running and the coming months of the term with the forecast.
+  - **Consumption heatmap:** every month of the last years (five, or all of up to ten years) coloured from the smallest to the largest month; the coming months of the term hatched with the forecast. Tap a month for its value.
+- New WebSocket command `tariffy/verlauf` (read only, for every user who sees the panel): monthly and daily consumption of the meter and the remaining consumption per month (new coordinator value `prognose_monate`).
+- Reload the browser page once after the update (Ctrl+F5).
+
+## [1.45.0-beta.2] - 2026-12-03
+
+### Added
+
+- **Statistics for electricity, gas and water contracts** at the top of the contract details (tab Contracts): three rings (average consumption and cost per day, week, month or year, compared with the term before; consumption and cost so far in this term; estimated remaining consumption and its cost), bars for the instalments paid (with the new-customer bonus), the consumption-based costs with the unit price, the base fees of the term and the expected refund or back payment, the recommended monthly instalment, and a cost overview of every term (the running one projected to its end) with the change of the consumption per day against the term before.
+- New values for the panel: `kosten_prognose_gesamt` (costs to the end of the term, without bonus), `grundkosten_bisher` and `grundkosten_gesamt` (the base-price share). The sensors are unchanged.
+- Reload the browser page once after the update (Ctrl+F5).
+
+## [1.45.0-beta.1] - 2026-12-01
+
+### Changed
+
+- **Linked documents belong to a term.** At a tariff switch (automatic or "Switch now"), a renewal and when archiving, the documents of the contract now go with the ending term into the history (key `dokumente` of the term) instead of staying with the contract; restoring an archived contract brings them back. The history shows them under their term with Open, Download and Open in Paperless; administrators can link documents to an earlier term there too. Editing a term keeps its documents.
+
+### Added
+
+- **Documents for the planned next contract.** While a next contract is planned, the block "Documents of the next contract" links documents for it (search prefilled with the new provider; stored as `_dokumente_folge`). On the switch date they become the documents of the contract. Discarding the plan removes their links. WebSocket `tariffy/dokument_save` and `tariffy/dokument_delete` take `ziel` (`vertrag`, `folge`, `laufzeit`) and `laufzeit` (the position of the term); without them nothing changes. A backup may now be one level deeper (history > term > documents > link).
+
 ## [1.44.2] - 2026-11-30
 
 ### Fixed

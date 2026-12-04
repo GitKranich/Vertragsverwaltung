@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import abfall as abfall_mod, abfallkalender, loan
+from . import abfall as abfall_mod, abfallkalender, dokumente as dokumente_mod, loan
 from .objekte import cached as objekte_cache
 from .const import (
     BASIS_FELDER,
@@ -60,6 +60,7 @@ from .const import (
     CONF_GRUNDPREIS,
     CONF_AUSSENZAEHLER,
     CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     CONF_EINMALPOSTEN,
     CONF_ICON,
     CONF_PREISAENDERUNGEN,
@@ -139,6 +140,7 @@ from .prognose import (
     standardprofil as _standardprofil,
     monatsprofil_aus_statistik as _monatsprofil_aus_statistik,
     prognose_abschnitte as _prognose_abschnitte,
+    prognose_monate as _prognose_monate,
     geschaetzter_verbrauch as _geschaetzter_verbrauch,
     rest_arbeitspreis_kosten_abschnitte as _rest_arbeitspreis_kosten_abschnitte,
     integral_monate as _integral_monate,
@@ -691,15 +693,19 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._dismiss_notifications()
         heute = dt_util.now().date()
         historie = list(self.entry.data.get(CONF_HISTORIE) or [])
-        historie.append({**self._historie_eintrag(heute), "archiviert": True})
-        self.hass.config_entries.async_update_entry(
-            self.entry,
-            data={
-                **self.entry.data,
-                CONF_ARCHIVIERT: heute.isoformat(),
-                CONF_HISTORIE: historie[-HISTORIE_MAX:],
-            },
+        # die verknuepften Dokumente gehen mit der Laufzeit ins Archiv (beim Wiederherstellen kommen sie zurueck)
+        historie.append(
+            dokumente_mod.in_laufzeit(
+                {**self._historie_eintrag(heute), "archiviert": True}, dokumente_mod.liste(self.entry.data)
+            )
         )
+        data = {
+            **self.entry.data,
+            CONF_ARCHIVIERT: heute.isoformat(),
+            CONF_HISTORIE: historie[-HISTORIE_MAX:],
+        }
+        data.pop(CONF_DOKUMENTE, None)
+        self.hass.config_entries.async_update_entry(self.entry, data=data)
         # sofort neu berechnen (async_request_refresh waere entprellt)
         await self.async_refresh()
 
@@ -710,7 +716,15 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         historie = list(data.get(CONF_HISTORIE) or [])
         for position in range(len(historie) - 1, -1, -1):
             if historie[position].get("archiviert"):
-                del historie[position]  # der Eintrag, den das Archivieren angelegt hat
+                # der Eintrag, den das Archivieren angelegt hat; seine Dokumente gehoeren wieder zum Vertrag
+                zurueck = dokumente_mod.liste(historie[position], dokumente_mod.LAUFZEIT_KEY)
+                if zurueck:
+                    vorhanden = dokumente_mod.liste(data)
+                    schon = {(item.get("paperless_entry"), item.get("id")) for item in vorhanden}
+                    data[CONF_DOKUMENTE] = vorhanden + [
+                        item for item in zurueck if (item.get("paperless_entry"), item.get("id")) not in schon
+                    ]
+                del historie[position]
                 break
         if historie:
             data[CONF_HISTORIE] = historie
@@ -734,8 +748,15 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not nxt:
             return
         historie = list(self.entry.data.get(CONF_HISTORIE) or [])
+        # die Dokumente des endenden Vertrags gehoeren zu seiner Laufzeit: sie gehen mit ihr in die Historie
+        bisherige = dokumente_mod.liste(self.entry.data)
         if not self.entry.data.get(CONF_ARCHIVIERT):  # sonst steht die Laufzeit schon drin
-            historie.append(self._historie_eintrag(dt_util.now().date()))
+            historie.append(dokumente_mod.in_laufzeit(self._historie_eintrag(dt_util.now().date()), bisherige))
+        elif bisherige:  # nach dem Archivieren noch verknuepft: zum archivierten Eintrag
+            for position in range(len(historie) - 1, -1, -1):
+                if historie[position].get("archiviert"):
+                    historie[position] = dokumente_mod.in_laufzeit(historie[position], bisherige)
+                    break
         new_data: dict[str, Any] = {
             CONF_HISTORIE: historie[-HISTORIE_MAX:],
             CONF_SPARTE: self.entry.data.get(CONF_SPARTE),
@@ -757,10 +778,10 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if self.entry.data.get(CONF_AUSSENZAEHLER)
                 else {}
             ),
-            # verknuepfte Dokumente gehoeren zum Vertrag (alter und neuer Vertrag, Preisbriefe, ...)
+            # die fuer den Folgevertrag hinterlegten Dokumente sind ab jetzt die des Vertrags
             **(
-                {CONF_DOKUMENTE: self.entry.data[CONF_DOKUMENTE]}
-                if self.entry.data.get(CONF_DOKUMENTE)
+                {CONF_DOKUMENTE: dokumente_mod.liste(self.entry.data, CONF_DOKUMENTE_FOLGE)}
+                if dokumente_mod.liste(self.entry.data, CONF_DOKUMENTE_FOLGE)
                 else {}
             ),
             # das eigene Icon gehoert zum Vertrag
@@ -1483,6 +1504,12 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         data = dict(self.entry.data)
 
+        # Dokumente fuer einen Folgevertrag, dessen Plan verworfen wurde: die Verweise gehen mit dem Plan
+        if CONF_DOKUMENTE_FOLGE in data and not dokumente_mod.folge_geplant(self.entry):
+            _LOGGER.info("Tariffy '%s': Plan verworfen, Dokument-Verweise des Folgevertrags entfernt", self.entry.title)
+            data.pop(CONF_DOKUMENTE_FOLGE)
+            self.hass.config_entries.async_update_entry(self.entry, data=data)
+
         # Rueckwaertskompatibilitaet: alte Sparten-Werte migrieren
         if data.get(CONF_SPARTE) in SPARTEN_MIGRATION:
             migrated_sparte = SPARTEN_MIGRATION[data[CONF_SPARTE]]
@@ -1690,6 +1717,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         prognose_methode: str | None = None
         # Kosten bis Vertragsende (Hochrechnung), fuer die Abschlagszahlungen weiter unten
         geschaetzt_gesamt: float | None = None
+        # Grundpreis-Anteil (mit Niederschlagswasser) bisher und ueber die ganze Laufzeit, fuer die Statistik des Panels
+        grundkosten_bisher: float | None = None
+        grundkosten_gesamt: float | None = None
         abschlag_anpassung_empfohlen: float | None = None
 
         diag: dict[str, Any] = {}
@@ -1891,6 +1921,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         2,
                     )
                     geschaetzt_gesamt = geschaetzte_kosten_real
+                    grundkosten_gesamt = round(((grundpreis or 0) + niederschlag_monat) * laufzeit_monate, 2)
                     if abschlag is not None:
                         # Abschlaege ueber die gesamte Laufzeit: das, was bis
                         # heute wirklich gezahlt wurde (eine Abschlags-Aenderung
@@ -1926,6 +1957,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                                 2,
                             )
 
+        # Restverbrauch je Monat bis Vertragsende (Heatmap und Monatskurve der Statistik im Panel)
+        prognose_monate: list[dict[str, Any]] = []
+        if verbrauch_hochgerechnet is not None and verbrauch_bisher is not None and beginn is not None and heute > beginn:
+            _ende_pm = ende if ende is not None else beginn + timedelta(days=365)
+            prognose_monate = _prognose_monate(
+                prognose_abschnitte, heute, _ende_pm, max(0.0, verbrauch_hochgerechnet - verbrauch_bisher)
+            )
+
         einmal_liste, einmal_gesamt, einmal_laufend = _einmal_summen(data, beginn, heute)
 
         # Tatsächliche Kosten bisher (auf Basis realer Messung)
@@ -1949,6 +1988,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         _vb_abr * _ap_kb + ((grundpreis or 0) + niederschlag_monat) * _vergangene_monate_kb,
                         2,
                     )
+                    grundkosten_bisher = round(((grundpreis or 0) + niederschlag_monat) * _vergangene_monate_kb, 2)
                     # Guthaben/Nachzahlung bisher: Abschlag, der bis heute
                     # tatsaechlich faellig war, gegen die echten Kosten bisher —
                     # anders als prognose_real KEINE Hochrechnung auf die
@@ -1986,6 +2026,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             prognose_real = None
             abschlag_anpassung_empfohlen = None
             geschaetzt_gesamt = None
+            grundkosten_bisher = None
+            grundkosten_gesamt = None
             if verbrauch_bisher is not None and heute >= beginn:
                 grenzen = await self._verbrauch_grenzen(
                     preis_segmente, beginn, heute, verbrauch_bisher, verbrauch_sensor
@@ -1994,6 +2036,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 gp_bisher = _integral_monate(preis_segmente, "grundpreis", beginn, 0, m_heute)
                 if ap_kosten is not None:
                     kosten_bisher = round(ap_kosten + (gp_bisher or 0.0), 2)
+                    grundkosten_bisher = round(gp_bisher or 0.0, 2)
                     ab_bisher = _integral_monate(ab_segmente, "abschlag", beginn, 0, m_heute)
                     if abschlag is not None and ab_bisher is not None:
                         guthaben_bisher = round(ab_bisher - kosten_bisher, 2)
@@ -2016,6 +2059,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         if rest_ap is not None:
                             geschaetzt = ap_kosten + (gp_bisher or 0.0) + rest_ap + (rest_gp or 0.0)
                             geschaetzt_gesamt = geschaetzt
+                            grundkosten_gesamt = round((gp_bisher or 0.0) + (rest_gp or 0.0), 2)
                             ab_gesamt = _integral_monate(ab_segmente, "abschlag", beginn, 0, laufzeit_monate)
                             if abschlag is not None and ab_gesamt is not None:
                                 prognose_real = round(ab_gesamt - geschaetzt, 2)
@@ -2350,11 +2394,16 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "verbrauch_geschaetzt": verbrauch_geschaetzt,
             "statistik_brueche": self._statistik_brueche_melden(),
             "verbrauch_hochgerechnet": verbrauch_hochgerechnet,
+            "prognose_monate": prognose_monate,
             "prognose_real": prognose_real,
             "abschlag_anpassung_empfohlen": abschlag_anpassung_empfohlen,
             "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
             "abschlag_naechste_laufzeit": abschlag_naechste_laufzeit,
             "kosten_bisher": kosten_bisher,
+            # Statistik im Panel: Kosten bis Vertragsende (Hochrechnung, ohne Bonus) und der Grundpreis-Anteil daran
+            "kosten_prognose_gesamt": round(geschaetzt_gesamt, 2) if geschaetzt_gesamt is not None else None,
+            "grundkosten_bisher": grundkosten_bisher,
+            "grundkosten_gesamt": grundkosten_gesamt,
             "guthaben_bisher": (
                 round(guthaben_bisher + einmal_laufend, 2) if guthaben_bisher is not None else None
             ),

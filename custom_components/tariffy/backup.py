@@ -36,7 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 
 BACKUP_FORMAT = 1
 MAX_CONTRACTS = 200
-MAX_DEPTH = 3
+MAX_DEPTH = 4  # Vertragsdaten > Historie > Laufzeit > ihre Dokumente > ein Verweis
 MAX_ITEMS = 200
 MAX_TEXT = 2000
 STORE_VERSION = 1

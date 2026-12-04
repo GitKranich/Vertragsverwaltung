@@ -31,6 +31,7 @@ from .const import (
     CONF_AUSSENZAEHLER,
     CONF_BEHAELTER,
     CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     CONF_EINMALPOSTEN,
     CONF_PREISAENDERUNGEN,
     CONF_ABSCHLAG_AB_DATUM,
@@ -254,6 +255,7 @@ _INTERNER_ZUSTAND = (
     CONF_AUSSENZAEHLER,
     CONF_PREISAENDERUNGEN,
     CONF_DOKUMENTE,
+    CONF_DOKUMENTE_FOLGE,
     # Abfall: Behaelter mit ihren Leerungen und der Abfallkalender (im Panel gepflegt, in keinem Formular)
     CONF_ABFALL,
     CONF_BEHAELTER,

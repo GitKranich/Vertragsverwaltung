@@ -158,3 +158,33 @@ def integral_monate(
             return None
         summe += wert * anteil
     return summe
+
+
+def prognose_monate(
+    abschnitte: list[tuple[date, date, float]] | None,
+    heute: date,
+    vertrag_ende: date,
+    rest: float,
+) -> list[dict[str, Any]]:
+    """Restverbrauch je Kalendermonat fuer die Statistik im Panel: [{"monat": "JJJJ-MM", "verbrauch": x}].
+
+    Mit den Monatsabschnitten der Prognose (saisonal, letzte 30 Tage) deren Mengen, sonst `rest` gleichmaessig
+    nach Tagen von heute bis Vertragsende verteilt (Methode Durchschnitt)."""
+    if abschnitte is None:
+        tage = (vertrag_ende - heute).days
+        if tage <= 0 or rest <= 0:
+            return []
+        abschnitte = []
+        tag = heute
+        while tag < vertrag_ende:
+            naechster = date(tag.year + (tag.month == 12), tag.month % 12 + 1, 1)
+            ende = min(naechster, vertrag_ende)
+            abschnitte.append((tag, ende, rest * (ende - tag).days / tage))
+            tag = ende
+    summen: dict[str, float] = {}
+    for von, _bis, menge in abschnitte:
+        if menge is None:
+            continue
+        schluessel = f"{von.year:04d}-{von.month:02d}"
+        summen[schluessel] = summen.get(schluessel, 0.0) + menge
+    return [{"monat": monat, "verbrauch": round(menge, 3)} for monat, menge in sorted(summen.items())]

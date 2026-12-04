@@ -97,7 +97,7 @@ class TestFormat:
             {"tariffy_backup": 1, "contracts": [{"title": "", "data": STROM}]},  # no name
             {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {"sparte": "rocket"}}]},  # unknown kind
             {"tariffy_backup": 1, "contracts": [{"title": "A", "data": "x"}]},
-            {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {**STROM, "tarif": {"a": {"b": {"c": {"d": 1}}}}}}]},  # too deep
+            {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {**STROM, "tarif": {"a": {"b": {"c": {"d": {"e": 1}}}}}}}]},  # too deep (history > term > documents > link is the deepest)
             {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {**STROM, "tarif": object()}}]},  # not JSON
             {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {**STROM, "abschlag": float("inf")}}]},
             {"tariffy_backup": 1, "contracts": [{"title": "A", "data": {**STROM, "tarif": "x" * 5000}}]},

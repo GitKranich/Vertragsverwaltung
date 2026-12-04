@@ -56,6 +56,7 @@ export default ({ h, icon, isNum, METERED }) => class {
     const nxt = c.next || {};
 
     const sections = [
+      this._statSection(c), // metered contracts: rings, bars and the terms, over the whole width above the other blocks
       section(this._t("secContract"), [
         row(this._t("provider"), c.anbieter), row(this._t("tariff"), c.tarif),
         row(this._t("insuranceType"), c.versicherungsart ? this._insuranceType(c.versicherungsart) : null),
@@ -132,6 +133,7 @@ export default ({ h, icon, isNum, METERED }) => class {
         row(this._t("nextPrice"), isNum(nxt.arbeitspreis) ? this._price(nxt.arbeitspreis, c.currency, pu) : null),
         row(this._t("nextInstalment"), isNum(nxt.abschlag) ? `${money(nxt.abschlag)} ${this._t("perMonth")}` : null),
       ]) : null,
+      this._docSection(c, "folge"), // documents already linked for the planned next contract
       this._aussenSection(c), // over the whole width below the other blocks: up to ten meters fit side by side
       this._abfallSection(c), // waste fees: the bins, their collections and the questions, also over the whole width
     ];
@@ -154,8 +156,10 @@ export default ({ h, icon, isNum, METERED }) => class {
     );
     if (this._open.has(c.entry_id)) details.setAttribute("open", "");
     details.addEventListener("toggle", () => {
-      if (details.open) this._open.add(c.entry_id);
-      else this._open.delete(c.entry_id);
+      if (details.open) {
+        this._open.add(c.entry_id);
+        this._statOpened(c); // the statistics ask for the history of the meter now
+      } else this._open.delete(c.entry_id);
     });
     return details;
   }
