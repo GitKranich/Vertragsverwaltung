@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-04
+
+This release brings together the betas `1.45.0-beta.1` to `1.45.0-beta.4`. **Existing contracts keep working without any change**; the sensors stay the same.
+
+### Added
+
+- **Statistics for electricity, gas and water contracts** at the top of the contract details: rings (average per day, week, month or year compared with the term before; consumption and cost so far; estimated remaining consumption), bars (instalments paid with bonus, consumption-based costs with unit price, base fees, expected refund or back payment) and the recommended monthly instalment.
+- **Charts from the meter statistics:** consumption in this term with the forecast to its end, consumption per month (last 12 months or a calendar year, with the year before) and a consumption heatmap of up to ten years with the forecast months hatched.
+- **Cost overview by contract term, year, month or week** with the change against the period before (consumption or cost per day) and a chart of the cost development with the average price per unit. Calendar periods are priced with the prices of each day from the history and the price changes.
+- **Documents for the planned next contract**; they become the documents of the contract on the switch date.
+- New WebSocket command `tariffy/verlauf` (read only) and new panel values `kosten_prognose_gesamt`, `grundkosten_bisher`, `grundkosten_gesamt`, `prognose_monate`.
+
+### Changed
+
+- **Linked documents belong to a term:** at a tariff switch, a renewal and when archiving they go with the ending term into the history and are shown there.
+
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.45.0-beta.4] - 2026-12-03
 
 ### Added

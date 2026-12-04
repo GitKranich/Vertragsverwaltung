@@ -7,6 +7,24 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-04
+
+Diese Version fasst die Betas `1.45.0-beta.1` bis `1.45.0-beta.4` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; die Sensoren bleiben gleich.
+
+### Hinzugefügt
+
+- **Statistik für Strom-, Gas- und Wasserverträge** oben in den Vertragsdetails: Ringe (Durchschnitt pro Tag, Woche, Monat oder Jahr im Vergleich zur vorigen Laufzeit; Verbrauch und Kosten bisher; geschätzter Restverbrauch), Balken (geleistete Vorauszahlungen mit Bonus, verbrauchsabhängige Kosten mit Arbeitspreis, Grundgebühren, erwartete Rückerstattung oder Nachzahlung) und der empfohlene monatliche Abschlag.
+- **Diagramme aus der Zählerstatistik:** Verbrauch in dieser Laufzeit mit Prognose bis zum Ende, Verbrauch je Monat (letzte 12 Monate oder ein Kalenderjahr, mit Vorjahr) und eine Verbrauchs-Heatmap über bis zu zehn Jahre mit schraffierten Prognosemonaten.
+- **Kostenüberblick nach Vertragslaufzeit, Jahr, Monat oder Woche** mit der Veränderung zum vorigen Zeitraum (Verbrauch oder Kosten je Tag) und einem Diagramm der Kostenentwicklung mit Durchschnittspreis je Einheit. Kalenderzeiträume werden mit den Preisen jedes Tages aus Historie und Preisänderungen bewertet.
+- **Dokumente für den geplanten Folgevertrag**; sie werden am Wechseltag zu den Dokumenten des Vertrags.
+- Neuer WebSocket-Befehl `tariffy/verlauf` (nur lesend) und neue Panel-Werte `kosten_prognose_gesamt`, `grundkosten_bisher`, `grundkosten_gesamt`, `prognose_monate`.
+
+### Geändert
+
+- **Verknüpfte Dokumente gehören zu einer Laufzeit:** Bei Tarifwechsel, Verlängerung und Archivieren wandern sie mit der endenden Laufzeit in die Historie und werden dort angezeigt.
+
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0-beta.4] - 2026-12-03
 
 ### Hinzugefügt
