@@ -28,9 +28,12 @@ from . import dokumente, objekte as objekte_mod
 from .const import (
     CONF_DOKUMENTE,
     CONF_DOKUMENTE_FOLGE,
+    CONF_GAS_EINHEIT,
     CONF_OBJEKT,
+    CONF_SPARTE,
     CONF_VERBRAUCH_SENSOR,
     DOMAIN,
+    GAS_SPARTE,
     NEXT_PREFIX,
 )
 
@@ -97,6 +100,7 @@ CONTRACT_FIELDS = (
     "abschlag_anpassung_empfohlen",
     "abschlag_kurz_vor_ende",
     "abschlag_naechste_laufzeit",
+    "verbrauch_rollierend",
     "empfohlener_abschlag",
     "erinnerung_datum",
     "erinnerung_aktiv",
@@ -221,6 +225,10 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     # ohne Verbrauchssensor bietet das Panel "Zaehler anlegen" an
     payload["hat_zaehler"] = bool(sensor_id)
     payload["verbrauch_einheit"] = "kWh" if str(unit or "").strip().lower() in ("wh", "mwh") else unit
+    # ohne Zaehlersensor (Werte von Hand) nennt ein Gasvertrag die Einheit aus seinen Einstellungen
+    # (uebernommen aus weskona/tariffy 1.33.4, #169 dort)
+    if not payload["verbrauch_einheit"] and entry.data.get(CONF_SPARTE) == GAS_SPARTE:
+        payload["verbrauch_einheit"] = entry.data.get(CONF_GAS_EINHEIT) or None
     # Zaehlerstaende (Schlussablesung, Anfangsstand) sind roh, in der Einheit des Zaehlersensors
     payload["zaehler_einheit"] = unit
     # verknuepfte Paperless-Dokumente: nur Verweise; Vorschau und Download prueft die Paperless-Integration

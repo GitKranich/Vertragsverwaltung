@@ -215,3 +215,11 @@ def test_the_price_of_an_outdoor_meter_starts_with_the_fresh_water_price_and_can
     save = CODE[CODE.index("  async _saveAussen() {"):]
     save = save[: save.index("\n  }\n")]
     assert "delete values.preis" in save and "dlg.fresh" in save
+
+
+def test_an_open_contract_names_the_contract_year_and_the_last_365_days():
+    """Taken over from weskona/tariffy 1.33.4 (#141 there)."""
+    for key in ("adviceLateDueYear", "adviceLateCreditYear", "projectedRolling", "rollingYear"):
+        assert TEXTS.count(f" {key}:") == 2, f"{key} must exist in English and German"
+    assert "(isNum(c.restlaufzeit) || !c.ende)" in SOURCE
+    assert "c.verbrauch_rollierend" in CODE

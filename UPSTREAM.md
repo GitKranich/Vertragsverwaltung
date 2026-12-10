@@ -9,15 +9,15 @@ damit der nächste Vergleich dort weitermacht.
 
 | | Version | Commit | Datum |
 |---|---|---|---|
-| Zuletzt verglichen (stabil) | 1.33.1 | `918bffd` (main bis `4237976`) | 2026-11-29 |
-| Zuletzt verglichen (beta) | 1.33.1 | `918bffd` (beta bis `4237976`) | 2026-11-29 |
+| Zuletzt verglichen (stabil) | 1.33.4 | `60c98d1` | 2026-12-10 |
+| Zuletzt verglichen (beta) | 1.33.5-rc.4 | `eae9822` | 2026-12-10 |
 
-Nächster Vergleich: alles im Original nach `4237976` (main und beta).
+Nächster Vergleich: alles im Original nach `60c98d1` (main) bzw. `eae9822` (beta).
 
 ```bash
 git remote add upstream https://github.com/weskona/tariffy.git   # einmalig
 git fetch upstream --tags
-git log --oneline --no-merges 4237976..upstream/main -- custom_components
+git log --oneline --no-merges 60c98d1..upstream/main -- custom_components
 ```
 
 ## Übernommen
@@ -34,6 +34,12 @@ git log --oneline --no-merges 4237976..upstream/main -- custom_components
 | 1.33.1 | Abschlagsempfehlung kurz vor Vertragsende (< 2 Monate): Schlussrechnung + Abschlag der nächsten Laufzeit; Sensor-Attribute `kurz_vor_ende`, `abschlag_naechste_laufzeit`; hier auch mit erster Abschlagszahlung (ausstehende Zahlungen) | 1.44.0-beta.1 |
 | 1.33.1 | Wasser mit Außenzähler: voller Wasserpreis und eigene Zeile „Mischpreis“ | 1.44.0-beta.1 |
 | 1.33.1 | Außenzähler: Preisfeld mit Frischwasserpreis vorbelegt, „ohne Abwasser“ | 1.44.0-beta.1 |
+| 1.33.3 (#140) | Alte Laufzeit endet am Tag vor dem Wechsel | 1.46.0-beta.2 |
+| 1.33.3 (#141) | Hochrechnung in den ersten 14 Tagen zählt den laufenden Tag anteilig | 1.46.0-beta.2 |
+| 1.33.3/1.33.4 (#141) | Vertrag ohne Ende, älter als ein Jahr: Verbrauch der letzten 365 Tage, „Letzte 365 Tage“, Abschlagsempfehlung für ein Jahr; Hinweis „Vertragsjahr fast um“ | 1.46.0-beta.2 |
+| 1.33.3 | Folgevertrag am Abbuchungstag: Zahlung nicht doppelt | 1.46.0-beta.2 |
+| 1.33.4 (#169) | Gas ohne Sensor: Einheit aus den Einstellungen | 1.46.0-beta.2 |
+| 1.33.3 | Release erst nach bestandener Prüfung (hier inkl. Browser-Test); `hacs.json` ab Home Assistant 2026.6 | 1.46.0-beta.2 |
 
 ## Offen (noch nicht übernommen)
 
@@ -52,12 +58,22 @@ git log --oneline --no-merges 4237976..upstream/main -- custom_components
 | 1.33.0 (#123) | Ausgefallene Zahlung im Abschlagsverlauf als 0 € | nur zusammen mit „Abschläge je Zahlung korrigieren“ |
 | 1.33.0 | Hauskosten: „Betrag“ statt „Abschlag“ in den Texten (`_tc`, Varianten `_hauskosten`) | hängt am Abschlagsverlauf je Zahlung, der hier fehlt |
 | 1.33.0 | Neues Logo und Icon | bewusst offen: eigene Version, eigenes Erscheinungsbild |
+| 1.33.2 (#133) | Kündigungsfrist in Tagen, eigener Titel/Text und Uhrzeit der Kündigungserinnerung | mittel |
+| 1.33.3 | Benachrichtigungsziel als Auswahlliste der Notify-Dienste | klein, Formular |
+| 1.33.3 (#141) | Saldo in den Folgevertrag übertragen; Einmalposten „In die Prognose einrechnen“; Vermerk in der Historie | mittel |
+| 1.33.2 (#130) | Strom ohne Abschlag (Monatsrechnung), Arbeitspreis aus der Kostenstatistik des Anbieters, dynamischer Tarif verbrauchsgewichtet | nur bei dynamischem Tarif sinnvoll |
+| 1.33.3 (#147) | Gruppen (Summen über mehrere Verträge) | quer zu den Objekten dieser Version, geringer Mehrwert |
+| 1.33.3/1.33.4 (#155) | Prognose aus der Zählerhistorie: Vorjahr, Durchschnitt 2/3 Jahre, Monatsprofil | teilweise vorhanden (saisonal, 30 Tage, Durchschnitt); Vorjahr/Mehrjahresmittel als weitere Methode möglich |
 
 ## Bewusst nicht übernommen
 
 | Original | Was | Grund |
 |---|---|---|
 | 1.32.0 ff. | Neues Wiki (69 Seiten) mit Prüfskript und Sync-Workflow | Doku dieser Version ist eigenständig (`docs/wiki`) |
+| 1.33.4 ff. | Tariffy Glow (zweites Panel, Community-Karte, soll das klassische Panel ersetzen) | auf das Datenmodell des Originals gebaut, kennt die eigenen Funktionen dieser Version nicht |
+| 1.33.3 (#149) | Preisentwicklung je Laufzeit/Kalenderjahr in der Historie | abgedeckt durch den Kostenüberblick (1.45.0 hier) |
+| 1.33.3 | Preiserhöhung im Voraus planen | abgedeckt durch Preisänderungen ab einem Datum |
+| 1.33.4 (#168) | Einmalposten bei Streaming | hier nie versteckt |
 
 ## Unterschiede im Aufbau
 

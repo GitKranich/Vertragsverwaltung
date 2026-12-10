@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.0-beta.2] - 2026-12-10
+
+Fixes taken over from the original (weskona/tariffy 1.33.3 and 1.33.4). **Existing contracts keep working without any change**; the values change only in the cases below.
+
+### Fixed
+
+- **The old term ends the day before the switch.** At a switch to the next contract the old term went into the history with the end that was entered (for example 31 Dec) even when the next contract started earlier (1 Dec), so the terms overlapped. It now ends the day before the switch. Existing history entries are not changed.
+- **The forecast in the first days of a term.** The projection divided the consumption so far, which reaches up to now, by whole days only and overestimated the forecast at the start of a term (and let it rise during the day). In the first 14 days the running day now counts in part.
+- **Contract without an end, older than a year:** the projection was the mean since the start on 365 days and could be less than the consumption so far. With meter statistics it is now the **consumption of the last 365 days** (labelled "Last 365 days"), and the instalment advice recommends the instalment that fits one year. Shortly before the end of the first contract year the panel speaks of the next annual bill instead of a contract end.
+- **Next contract that starts on a debit day:** the payment of that day counted in the old term and again as the first payment of the new one. It now counts only in the new term.
+- **Gas contract without a meter sensor:** the consumption is shown in the unit chosen in the gas settings instead of without a unit.
+
+### Changed
+
+- **A release is only created after its checks passed** (HACS action, hassfest, tests, ruff, browser test). **Minimum Home Assistant version in `hacs.json` is 2026.6.0**, as the README already says.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.46.0-beta.1] - 2026-12-04
 
 ### Added

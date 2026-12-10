@@ -114,7 +114,7 @@ export default ({ h, icon, isNum, METERED }) => class {
         row(this._t("wwUse"), amount1(c.abwasserpflichtiger_verbrauch)),
         row(this._t("soFarHigh"), amount(c.verbrauch_bisher_ht)),
         row(this._t("soFarLow"), amount(c.verbrauch_bisher_nt)),
-        row(this._t("projectedTerm"), amount(c.verbrauch_hochgerechnet)),
+        row(this._t(c.verbrauch_rollierend ? "rollingYear" : "projectedTerm"), amount(c.verbrauch_hochgerechnet)),
         row(this._t("forecastMethod"), c.prognose_methode ? this._t(`forecast_${c.prognose_methode}`) : null),
         row(this._t("lastPeriod"), amount(c.verbrauch_letzte_laufzeit)),
         row(this._t("costSoFar"), money(c.kosten_bisher)),

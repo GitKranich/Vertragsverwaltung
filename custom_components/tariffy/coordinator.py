@@ -471,6 +471,10 @@ async def _get_average_price(
     return None
 
 
+# Die ersten Tage einer Laufzeit, in denen die Hochrechnung den laufenden Tag anteilig mitzaehlt.
+HOCHRECHNUNG_ANFANG_TAGE = 14
+
+
 class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Hält Vertragsdaten aktuell, schaltet Tarife und erinnert an Kündigungen."""
 
@@ -781,6 +785,20 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
 
     # -------------------------------------------------------------- Wechsel
+    async def _verbrauch_letzte_365_tage(self, sensoren: list[str], heute: date) -> float | None:
+        """Verbrauch der letzten 365 Tage aus der Langzeitstatistik, ueber alle Zaehler summiert. None, wenn fuer
+        einen Zaehler die Statistik fehlt oder nichts gezaehlt wurde (Zaehlertausch)."""
+        stichtag = heute - timedelta(days=365)
+        gesamt = 0.0
+        for sensor in sensoren:
+            teil = await self._verbrauch_bisher_fuer_sensor(
+                sensor, None, stichtag, lambda entity_id, tag: _get_historic_value(self.hass, entity_id, tag)
+            )
+            if teil is None or teil <= 0:
+                return None
+            gesamt += teil
+        return round(gesamt, 1)
+
     def _switch_now(self, verbrauch_letzte: float | None = None, schluss: dict[str, Any] | None = None) -> None:
         """Der Folgevertrag wird der Vertrag. `schluss` ist der Verbrauch bis zur Schlussablesung (siehe
         _schluss_verbrauch): mit ihr gehen der gemeldete Verbrauch in die Historie und der gemeldete Stand als
@@ -792,9 +810,18 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # die Dokumente des endenden Vertrags gehoeren zu seiner Laufzeit: sie gehen mit ihr in die Historie
         bisherige = dokumente_mod.liste(self.entry.data)
         if not self.entry.data.get(CONF_ARCHIVIERT):  # sonst steht die Laufzeit schon drin
-            historie.append(
-                dokumente_mod.in_laufzeit(self._historie_eintrag(dt_util.now().date(), schluss), bisherige)
-            )
+            eintrag = self._historie_eintrag(dt_util.now().date(), schluss)
+            # Die alte Laufzeit endet am Tag vor dem Wechsel, auch wenn ihr eingetragenes Vertragsende spaeter
+            # liegt (zum Beispiel weil der Folgevertrag frueher beginnt); sonst ueberlappen sich die Laufzeiten
+            # (uebernommen aus weskona/tariffy 1.33.3, #140 dort)
+            neuer_beginn = _parse_date(nxt.get(NEXT_PREFIX + CONF_BEGINN))
+            alt_ende = _parse_date(self.entry.data.get(CONF_ENDE))  # ohne Ende bleibt es beim Wechseltag
+            alt_beginn = _parse_date(eintrag.get("beginn"))
+            if neuer_beginn is not None and alt_ende is not None and alt_ende >= neuer_beginn:
+                gekappt = neuer_beginn - timedelta(days=1)
+                if alt_beginn is None or gekappt >= alt_beginn:
+                    eintrag["ende"] = gekappt.isoformat()
+            historie.append(dokumente_mod.in_laufzeit(eintrag, bisherige))
         elif bisherige:  # nach dem Archivieren noch verknuepft: zum archivierten Eintrag
             for position in range(len(historie) - 1, -1, -1):
                 if historie[position].get("archiviert"):
@@ -1826,8 +1853,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 pauschal_segmente = (
                     _abschlag_segmente(preis_segmente, beginn, data) if preis_segmente else None
                 )
+                # Beginnt am Tag einer Abbuchung ein Folgevertrag, gehoert diese Abbuchung schon zu ihm: die laufende
+                # Laufzeit zaehlt nur bis zum Tag davor, sonst stuende sie in beiden Laufzeiten
+                # (uebernommen aus weskona/tariffy 1.33.3)
+                ende_zahlungen = ende
+                if wechsel is not None and wechsel > heute and (ende is None or ende >= wechsel):
+                    ende_zahlungen = wechsel - timedelta(days=1)
                 abschlag_bisher_gezahlt_wert, naechste_zahlung = _abschlag_nach_zahlungen(
-                    abschlag, ZAHLWEISE_MONATE[zahlweise], beginn, ende, heute, data,
+                    abschlag, ZAHLWEISE_MONATE[zahlweise], beginn, ende_zahlungen, heute, data,
                     pauschal_segmente,
                 )
                 if pauschal_segmente:
@@ -2020,6 +2053,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 wasserpreis_voll = arbeitspreis_gesamt_wasser
                 arbeitspreis_gesamt_wasser = aussen["preis"]
 
+        verbrauch_rollierend = False  # offener Vertrag ueber ein Jahr: Verbrauch der letzten 365 Tage
         if verbrauch_bisher is not None and verbrauch_bisher > 0:
             vergangene_tage = (heute - beginn).days
             if vergangene_tage > 0:
@@ -2027,8 +2061,17 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # nicht auf ein festes Kalenderjahr — ein Vertrag kann
                 # auch mitten im Jahr beginnen/enden.
                 vertrag_gesamttage = (ende - beginn).days if ende is not None else 365
+                # Der Verbrauch reicht bis jetzt. In den ersten Tagen einer Laufzeit zaehlt deshalb der laufende Tag
+                # anteilig mit: nur ganze Tage zu teilen ueberschaetzt die Hochrechnung dort stark und laesst sie im
+                # Lauf des Tages steigen. Danach bleibt es bei ganzen Tagen (uebernommen aus weskona/tariffy 1.33.3).
+                tage_zaehler = float(vergangene_tage)
+                if vergangene_tage <= HOCHRECHNUNG_ANFANG_TAGE:
+                    jetzt_lokal = dt_util.now()
+                    tage_zaehler += (
+                        jetzt_lokal.hour * 3600 + jetzt_lokal.minute * 60 + jetzt_lokal.second
+                    ) / 86400
                 verbrauch_hochgerechnet = round(
-                    verbrauch_bisher / vergangene_tage * vertrag_gesamttage, 1
+                    verbrauch_bisher / tage_zaehler * vertrag_gesamttage, 1
                 )
                 # Strom/Gas: Restverbrauch nach der eingestellten Prognose-Methode (saisonal,
                 # letzte 30 Tage oder Durchschnitt, siehe CONF_PROGNOSE)
@@ -2045,6 +2088,22 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         verbrauch_hochgerechnet = round(
                             verbrauch_bisher + sum(m for _, _, m in prognose_abschnitte), 1
                         )
+                # Ein Vertrag ohne Ende, der laenger als ein Jahr laeuft, hat keine Laufzeit von 365 Tagen ab Beginn
+                # mehr: dann zaehlt der echte Verbrauch der letzten 365 Tage (rollierendes Jahr); ohne Statistik bleibt
+                # es bei der bisherigen Rechnung (uebernommen aus weskona/tariffy 1.33.3, #141 dort)
+                if (
+                    ende is None
+                    and vergangene_tage > 365
+                    and verbrauch_sensor
+                    and sparte in (*ENERGIE_SPARTEN, WASSER_SPARTE)
+                ):
+                    sensoren_jahr = [verbrauch_sensor]
+                    if sparte == SPARTE_ELECTRICITY_HT_NT and data.get(CONF_VERBRAUCH_SENSOR_NT):
+                        sensoren_jahr.append(data[CONF_VERBRAUCH_SENSOR_NT])
+                    jahr = await self._verbrauch_letzte_365_tage(sensoren_jahr, heute)
+                    if jahr is not None:
+                        verbrauch_hochgerechnet = jahr
+                        verbrauch_rollierend = True
                 # Bei Gas: m³ hochgerechnet → kWh
                 if sparte == GAS_SPARTE and brennwert and zustandszahl:
                     verbrauch_kwh_real = round(
@@ -2349,6 +2408,19 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             abschlag_kurz_vor_ende = rest_spaet < ABSCHLAG_SPAET_MONATE
             abschlag_naechste_laufzeit = _abschlag_naechste_laufzeit(geschaetzt_gesamt, laufzeit_monate)
+        # Vertrag ohne Ende, das erste Jahr ist vorbei: keine Restlaufzeit mehr, auf die sich der Abschlag verteilen
+        # liesse, der Vertrag laeuft aber weiter. Empfohlen wird dann der Abschlag, der zu den Kosten eines Jahres
+        # passt (rollierendes Jahr; uebernommen aus weskona/tariffy 1.33.4, #141 dort)
+        if (
+            abschlag_anpassung_empfohlen is None
+            and _f(data.get(CONF_ABSCHLAG)) is not None
+            and ende is None
+            and beginn is not None
+            and laufzeit_monate
+            and (heute - beginn).days / _MONAT_TAGE >= laufzeit_monate
+        ):
+            abschlag_naechste_laufzeit = _abschlag_naechste_laufzeit(geschaetzt_gesamt, laufzeit_monate)
+            abschlag_anpassung_empfohlen = abschlag_naechste_laufzeit
 
         # Tag/Nacht-Tarif (Economy 7 / TOU)
         arbeitspreis_nacht = _f(data.get(CONF_ARBEITSPREIS_NACHT))
@@ -2616,6 +2688,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "abschlag_anpassung_empfohlen": abschlag_anpassung_empfohlen,
             "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
             "abschlag_naechste_laufzeit": abschlag_naechste_laufzeit,
+            # offener Vertrag ueber ein Jahr: "hochgerechnet" ist der Verbrauch der letzten 365 Tage
+            "verbrauch_rollierend": verbrauch_rollierend,
             "kosten_bisher": kosten_bisher,
             # Statistik im Panel: Kosten bis Vertragsende (Hochrechnung, ohne Bonus) und der Grundpreis-Anteil daran
             "kosten_prognose_gesamt": round(geschaetzt_gesamt, 2) if geschaetzt_gesamt is not None else None,
