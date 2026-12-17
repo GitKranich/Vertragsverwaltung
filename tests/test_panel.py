@@ -149,8 +149,13 @@ class TestContractData:
         assert c["guthaben_bisher"] == pytest.approx(-261.24, abs=0.02)
         assert c["next"] is None
 
-    async def test_private_data_is_not_sent(self, frontend_env, contract, hass_ws_client):
-        client = await hass_ws_client()
+    async def test_private_data_is_not_sent(
+        self, frontend_env, contract, hass_ws_client, hass_read_only_access_token
+    ):
+        """Customer and meter numbers go to administrators only (since 1.46.0-beta.3, like the original); the
+        notification target never."""
+        admin = await hass_ws_client()
+        client = await hass_ws_client(access_token=hass_read_only_access_token)
         await contract.setup(SECRET, **GOLDEN)
         await client.send_json_auto_id({"type": "tariffy/contracts"})
         contracts = (await client.receive_json())["result"]["contracts"]
@@ -158,6 +163,9 @@ class TestContractData:
         for secret in ("K-12345", "Z-999", "DE0001", "mobile_app_secret"):
             assert secret not in raw
         assert not any(key.startswith("_") for key in contracts[0])
+        await admin.send_json_auto_id({"type": "tariffy/contracts"})
+        admin_raw = str((await admin.receive_json())["result"]["contracts"])
+        assert "K-12345" in admin_raw and "mobile_app_secret" not in admin_raw
 
     async def test_consumption_unit_comes_from_the_meter_sensor(self, frontend_env, contract, hass, hass_ws_client):
         client = await hass_ws_client()

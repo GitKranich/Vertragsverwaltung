@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.0-beta.3] - 2026-12-17
+
+Taken over from the original (weskona/tariffy 1.34.0). **Existing contracts keep working without any change**: all new fields are optional and empty.
+
+### Added
+
+- **Contact data for every contract:** new optional fields **Contract number** (next to the customer number), **Customer portal (link)**, **Cancellation e-mail address**, **Cancellation postal address**, **Provider phone number** and **Note** in the first step of the contract form. They are for documentation only. The portal link must start with `https://`, the e-mail address is checked, every field has a length limit; empty fields are not stored. A backup keeps them; an unsafe link or an invalid e-mail address in a backup file is dropped, the contract itself is restored.
+- **Contracts tab: block "Contact and numbers"** in the details of a contract, with customer number, contract number, meter number(s), market location (MaLo), the portal as a link, the cancellation e-mail (`mailto:`), the cancellation address, the phone (`tel:`) and the note. These personal details are sent to **administrators only**; other users do not get them, and the diagnostics redact them.
+- **Car insurance:** new optional fields **No-claims class, liability**, **Comprehensive cover** (none, partial, fully comprehensive), **No-claims class, Kasko**, **Excess, partial cover** and **Excess, fully comprehensive** in the step of the car insurance, shown in the details of the contract. Documentation only.
+
+### Changed
+
+- **Customer and meter numbers reach the panel for administrators** (before: for nobody). Other users still do not get them; the notification target is never sent.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.46.0-beta.2] - 2026-12-10
 
 Fixes taken over from the original (weskona/tariffy 1.33.3 and 1.33.4). **Existing contracts keep working without any change**; the values change only in the cases below.

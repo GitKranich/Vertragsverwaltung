@@ -17,7 +17,13 @@
           "kuendigungsfrist": "Kündigungsfrist (Monate)",
           "erinnerung_monate": "Kündigung erinnern",
           "notify_target": "Benachrichtigungs-Ziel (notify-Dienst)",
-          "icon": "Icon"
+          "icon": "Icon",
+          "vertragsnummer": "Vertragsnummer",
+          "portal_url": "Kundenportal (Link)",
+          "kuendigung_email": "E-Mail-Adresse für die Kündigung",
+          "kuendigung_post": "Postadresse für die Kündigung",
+          "telefon": "Telefon des Anbieters",
+          "notiz": "Notiz"
         },
         "data_description": {
           "name": "Kurze Bezeichnung, die im Gerätenamen erscheint, z. B. 'Strom Haus'",
@@ -31,7 +37,13 @@
           "kuendigungsfrist": "Optional. Monate vor Vertragsende, bis zu denen die Kündigung vorliegen muss. Wenn eingetragen, bezieht sich die Erinnerung auf diese Frist statt auf das Vertragsende.",
           "erinnerung_monate": "Wie viele Monate vor Ablauf der Kündigungsfrist soll erinnert werden (ohne eingetragene Frist: vor Vertragsende)?",
           "notify_target": "HA-Benachrichtigungsdienst für die Kündigungs-Erinnerung (z. B. notify.mobile_app)",
-          "icon": "Eigenes Icon für diesen Vertrag (z. B. mdi:car). Gilt im Panel und für die Sensoren des Vertrags. Leer = das Icon der Sparte."
+          "icon": "Eigenes Icon für diesen Vertrag (z. B. mdi:car). Gilt im Panel und für die Sensoren des Vertrags. Leer = das Icon der Sparte.",
+          "vertragsnummer": "Optional. Deine Vertragsnummer aus dem Vertrag oder der Bestätigung.",
+          "portal_url": "Optional. Link zum Kundenportal des Anbieters. Muss mit https:// beginnen.",
+          "kuendigung_email": "Optional. E-Mail-Adresse, an die du die Kündigung schickst.",
+          "kuendigung_post": "Optional. Postadresse für eine schriftliche Kündigung.",
+          "telefon": "Optional. Telefonnummer des Anbieters.",
+          "notiz": "Optional. Alles, was du dir zu diesem Vertrag merken willst."
         }
       },
       "reconfigure": {
@@ -50,7 +62,13 @@
           "kuendigungsfrist": "Kündigungsfrist (Monate)",
           "erinnerung_monate": "Kündigung erinnern",
           "notify_target": "Benachrichtigungs-Ziel (notify-Dienst)",
-          "icon": "Icon"
+          "icon": "Icon",
+          "vertragsnummer": "Vertragsnummer",
+          "portal_url": "Kundenportal (Link)",
+          "kuendigung_email": "E-Mail-Adresse für die Kündigung",
+          "kuendigung_post": "Postadresse für die Kündigung",
+          "telefon": "Telefon des Anbieters",
+          "notiz": "Notiz"
         },
         "data_description": {
           "name": "Name des Vertrags: wird im Panel gezeigt und ist der Name seines Geräts",
@@ -64,7 +82,13 @@
           "kuendigungsfrist": "Optional. Monate vor Vertragsende, bis zu denen die Kündigung vorliegen muss. Wenn eingetragen, bezieht sich die Erinnerung auf diese Frist statt auf das Vertragsende.",
           "erinnerung_monate": "Wie viele Monate vor Ablauf der Kündigungsfrist soll erinnert werden (ohne eingetragene Frist: vor Vertragsende)?",
           "notify_target": "HA-Benachrichtigungsdienst für die Kündigungs-Erinnerung (z. B. notify.mobile_app)",
-          "icon": "Eigenes Icon für diesen Vertrag (z. B. mdi:car). Gilt im Panel und für die Sensoren des Vertrags. Leer = das Icon der Sparte."
+          "icon": "Eigenes Icon für diesen Vertrag (z. B. mdi:car). Gilt im Panel und für die Sensoren des Vertrags. Leer = das Icon der Sparte.",
+          "vertragsnummer": "Optional. Deine Vertragsnummer aus dem Vertrag oder der Bestätigung.",
+          "portal_url": "Optional. Link zum Kundenportal des Anbieters. Muss mit https:// beginnen.",
+          "kuendigung_email": "Optional. E-Mail-Adresse, an die du die Kündigung schickst.",
+          "kuendigung_post": "Optional. Postadresse für eine schriftliche Kündigung.",
+          "telefon": "Optional. Telefonnummer des Anbieters.",
+          "notiz": "Optional. Alles, was du dir zu diesem Vertrag merken willst."
         }
       },
       "energie": {
@@ -343,12 +367,22 @@
         "data": {
           "kennzeichen": "Kennzeichen",
           "km_start": "Kilometerstand bei Vertragsbeginn (km)",
-          "km_pro_jahr": "Erlaubte Kilometer pro Jahr (km)"
+          "km_pro_jahr": "Erlaubte Kilometer pro Jahr (km)",
+          "sf_haftpflicht": "Schadenfreiheitsklasse Haftpflicht",
+          "kasko": "Kaskoversicherung",
+          "sf_kasko": "Schadenfreiheitsklasse Kasko",
+          "sb_teilkasko": "Selbstbeteiligung Teilkasko (€)",
+          "sb_vollkasko": "Selbstbeteiligung Vollkasko (€)"
         },
         "data_description": {
           "kennzeichen": "Wird wie die Kundennummer behandelt: im Seitenleisten-Panel nicht sichtbar",
           "km_start": "Kilometerstand zu Beginn des Vertrags",
-          "km_pro_jahr": "Im Vertrag vereinbarte Kilometer pro Jahr"
+          "km_pro_jahr": "Im Vertrag vereinbarte Kilometer pro Jahr",
+          "sf_haftpflicht": "Freier Text, zum Beispiel SF 12, SF ½ oder S",
+          "kasko": "Keine, Teilkasko oder Vollkasko; Vollkasko schließt Teilkasko ein",
+          "sf_kasko": "Freier Text; nur mit Kasko",
+          "sb_teilkasko": "Selbstbeteiligung der Teilkasko; auch bei Vollkasko, die Teilkasko enthält",
+          "sb_vollkasko": "Selbstbeteiligung nur der Vollkasko"
         }
       },
       "reconfigure_pauschal": {
@@ -383,12 +417,22 @@
         "data": {
           "kennzeichen": "Kennzeichen",
           "km_start": "Kilometerstand bei Vertragsbeginn (km)",
-          "km_pro_jahr": "Erlaubte Kilometer pro Jahr (km)"
+          "km_pro_jahr": "Erlaubte Kilometer pro Jahr (km)",
+          "sf_haftpflicht": "Schadenfreiheitsklasse Haftpflicht",
+          "kasko": "Kaskoversicherung",
+          "sf_kasko": "Schadenfreiheitsklasse Kasko",
+          "sb_teilkasko": "Selbstbeteiligung Teilkasko (€)",
+          "sb_vollkasko": "Selbstbeteiligung Vollkasko (€)"
         },
         "data_description": {
           "kennzeichen": "Wird wie die Kundennummer behandelt: im Seitenleisten-Panel nicht sichtbar",
           "km_start": "Kilometerstand zu Beginn des Vertrags",
-          "km_pro_jahr": "Im Vertrag vereinbarte Kilometer pro Jahr"
+          "km_pro_jahr": "Im Vertrag vereinbarte Kilometer pro Jahr",
+          "sf_haftpflicht": "Freier Text, zum Beispiel SF 12, SF ½ oder S",
+          "kasko": "Keine, Teilkasko oder Vollkasko; Vollkasko schließt Teilkasko ein",
+          "sf_kasko": "Freier Text; nur mit Kasko",
+          "sb_teilkasko": "Selbstbeteiligung der Teilkasko; auch bei Vollkasko, die Teilkasko enthält",
+          "sb_vollkasko": "Selbstbeteiligung nur der Vollkasko"
         }
       },
       "wasser": {
@@ -691,7 +735,10 @@
     "error": {
       "invalid_number": "Keine gültige Zahl. Bitte Punkt oder Komma als Dezimaltrennzeichen verwenden (z.B. 11.2 oder 11,2).",
       "kredit_summe": "Trage eine Kreditsumme über null ein.",
-      "kredit_zins": "Trage den Sollzins oder den effektiven Jahreszins ein."
+      "kredit_zins": "Trage den Sollzins oder den effektiven Jahreszins ein.",
+      "kontakt_zu_lang": "Diese Eingabe ist zu lang.",
+      "portal_url_https": "Gib einen Link ein, der mit https:// beginnt.",
+      "email_ungueltig": "Gib eine gültige E-Mail-Adresse ein."
     }
   },
   "options": {
@@ -793,6 +840,13 @@
         "chimney_sweep": "Schornsteinfeger",
         "winter_service": "Winterdienst",
         "caretaker": "Hausmeister / Gebäudeservice"
+      }
+    },
+    "kasko": {
+      "options": {
+        "none": "Keine",
+        "partial": "Teilkasko",
+        "full": "Vollkasko"
       }
     }
   },

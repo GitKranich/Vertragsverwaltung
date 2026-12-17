@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 
 from . import const, objekte as objekte_mod
 from .const import BASIS_FELDER, CONF_OBJEKT, CONF_SPARTE, DOMAIN, NEXT_PREFIX, SPARTEN
+from .kontakt import kontakt_pruefen_import
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,7 +106,8 @@ def sanitize_contract(raw: Any) -> dict[str, Any]:
     title = raw.get("title")
     if not isinstance(title, str) or not title.strip() or len(title) > 200:
         raise BackupError("invalid_backup")
-    data = _keep(raw.get("data"), ALLOWED_DATA)
+    # Kontaktdaten: ungueltige (z. B. ein Link ohne https) werden verworfen, der Rest des Vertrags bleibt
+    data = kontakt_pruefen_import(_keep(raw.get("data"), ALLOWED_DATA))
     if data.get(CONF_SPARTE) not in SPARTEN:
         raise BackupError("invalid_backup")
     return {

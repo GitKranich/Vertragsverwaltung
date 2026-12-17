@@ -61,6 +61,11 @@ CONTRACT_FIELDS = (
     "hauskostenart",
     "km_start",
     "km_pro_jahr",
+    "sf_haftpflicht",
+    "kasko",
+    "sf_kasko",
+    "sb_teilkasko",
+    "sb_vollkasko",
     "currency",
     "beginn",
     "ende",
@@ -203,6 +208,13 @@ def _json_safe(value: Any) -> Any:
     return value
 
 
+# Persoenliche Angaben eines Vertrags: das Panel bekommt sie nur fuer Administratoren
+PERSOENLICH = (
+    "kundennummer", "zaehlernummer", "zaehlernummer_nt", "marktlokation",
+    "vertragsnummer", "portal_url", "kuendigung_email", "kuendigung_post", "telefon", "notiz",
+)
+
+
 def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Data of one contract as shown by the panel."""
     data = entry.runtime_data.data or {}
@@ -248,8 +260,8 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
 
 
 @callback
-def async_contracts(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """All loaded contracts."""
+def async_contracts(hass: HomeAssistant, admin: bool = False) -> list[dict[str, Any]]:
+    """All loaded contracts. Personal details (customer number, contact data, note) only for administrators."""
     contracts = []
     for entry in hass.config_entries.async_entries(DOMAIN):
         # Ein Vertrag, der gerade eingerichtet wird, zaehlt mit: er meldet sich aus async_setup_entry beim Panel,
@@ -259,16 +271,22 @@ def async_contracts(hass: HomeAssistant) -> list[dict[str, Any]]:
             continue
         if getattr(entry, "runtime_data", None) is None:
             continue
-        contracts.append(contract_payload(hass, entry))
+        payload = contract_payload(hass, entry)
+        if admin:
+            for key in PERSOENLICH:
+                value = entry.data.get(key)
+                if value not in (None, ""):
+                    payload[key] = value
+        contracts.append(payload)
     return contracts
 
 
 @callback
-def async_snapshot(hass: HomeAssistant) -> dict[str, Any]:
+def async_snapshot(hass: HomeAssistant, admin: bool = False) -> dict[str, Any]:
     """Alles, was das Panel braucht: die Vertraege, die Objekte und das Default-Objekt."""
     objekte = objekte_mod.cached(hass)
     return {
-        "contracts": async_contracts(hass),
+        "contracts": async_contracts(hass, admin),
         **(objekte.payload() if objekte is not None else {"objekte": [], "default_objekt": None}),
     }
 

@@ -7,6 +7,21 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.46.0-beta.3] - 2026-12-17
+
+Übernommen aus dem Original (weskona/tariffy 1.34.0). **Bestehende Verträge laufen ohne jede Änderung weiter**: alle neuen Felder sind freiwillig und leer.
+
+### Hinzugefügt
+
+- **Kontaktdaten je Vertrag:** neue freiwillige Felder **Vertragsnummer** (neben der Kundennummer), **Kundenportal (Link)**, **Kündigungs-E-Mail-Adresse**, **Kündigungs-Postanschrift**, **Telefonnummer des Anbieters** und **Notiz** im ersten Schritt des Vertragsformulars. Sie dienen nur der Dokumentation. Der Portal-Link muss mit `https://` beginnen, die E-Mail-Adresse wird geprüft, jedes Feld hat eine Höchstlänge; leere Felder werden nicht gespeichert. Die Sicherung enthält sie; ein unsicherer Link oder eine ungültige E-Mail-Adresse in einer Sicherungsdatei wird verworfen, der Vertrag selbst wird wiederhergestellt.
+- **Tab Verträge: Block „Kontakt und Nummern“** in den Details eines Vertrags, mit Kundennummer, Vertragsnummer, Zählernummer(n), Marktlokation (MaLo), dem Portal als Link, der Kündigungs-E-Mail (`mailto:`), der Kündigungsadresse, dem Telefon (`tel:`) und der Notiz. Diese persönlichen Angaben bekommen **nur Administratoren**; andere Benutzer erhalten sie nicht, und die Diagnose schwärzt sie.
+- **Kfz-Versicherung:** neue freiwillige Felder **SF-Klasse Haftpflicht**, **Kasko** (keine, Teilkasko, Vollkasko), **SF-Klasse Kasko**, **Selbstbeteiligung Teilkasko** und **Selbstbeteiligung Vollkasko** im Schritt der Kfz-Versicherung, angezeigt in den Details des Vertrags. Nur zur Dokumentation.
+
+### Geändert
+
+- **Kunden- und Zählernummern kommen für Administratoren im Panel an** (bisher für niemanden). Andere Benutzer bekommen sie weiterhin nicht; das Benachrichtigungsziel wird nie gesendet.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.46.0-beta.2] - 2026-12-10
 
 Fehlerbehebungen übernommen aus dem Original (weskona/tariffy 1.33.3 und 1.33.4). **Bestehende Verträge laufen ohne jede Änderung weiter**; die Werte ändern sich nur in den folgenden Fällen.

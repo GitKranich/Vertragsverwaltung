@@ -334,6 +334,7 @@ details[open] summary .caret svg { transform: rotate(90deg); }
 .sec h4 { margin: 8px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .row span:first-child { color: var(--muted); } .row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.row a { color: var(--blue); text-decoration: none; overflow-wrap: anywhere; } .row a:hover { text-decoration: underline; }
 
 .state { text-align: center; padding: 64px 16px; color: var(--muted); }
 .state h2 { color: var(--text); margin: 0 0 6px; }

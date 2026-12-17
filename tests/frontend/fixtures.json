@@ -123,6 +123,7 @@
       ],
       "icon": null,
       "jahreskosten": 478.32,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": 513.54,
@@ -175,6 +176,8 @@
       "prognose_methode": "durchschnitt",
       "prognose_real": -495.29,
       "restlaufzeit": 172,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -188,6 +191,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": true,
       "seit": "2024-01-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "electricity",
       "startwert": null,
@@ -265,6 +270,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": 1674.11,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": 991.76,
@@ -317,6 +323,8 @@
       "prognose_methode": "durchschnitt",
       "prognose_real": 677.92,
       "restlaufzeit": 50,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": 1674.11,
       "schluss_grundkosten": 113.6,
       "schluss_hinweise": [
@@ -336,6 +344,8 @@
       },
       "schlussablesung_moeglich": true,
       "seit": "2025-09-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "gas",
       "startwert": null,
@@ -422,6 +432,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": 334.82,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": 168.69,
@@ -474,6 +485,8 @@
       "prognose_methode": null,
       "prognose_real": 15.11,
       "restlaufzeit": 172,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -487,6 +500,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": true,
       "seit": "2026-01-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "water",
       "startwert": null,
@@ -564,6 +579,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": 657.69,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": 477.47,
@@ -616,6 +632,8 @@
       "prognose_methode": "durchschnitt",
       "prognose_real": -421.8,
       "restlaufzeit": 203,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -629,6 +647,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": true,
       "seit": "2026-02-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "electricity_ht_nt",
       "startwert": null,
@@ -706,6 +726,7 @@
       "historie": [],
       "icon": "mdi:router-wireless",
       "jahreskosten": 478.2,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": null,
@@ -758,6 +779,8 @@
       "prognose_methode": null,
       "prognose_real": null,
       "restlaufzeit": 80,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -771,6 +794,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": false,
       "seit": "2025-10-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "internet",
       "startwert": null,
@@ -857,6 +882,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": 339.51,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": null,
@@ -916,6 +942,8 @@
       "prognose_methode": null,
       "prognose_real": null,
       "restlaufzeit": 172,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -929,6 +957,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": false,
       "seit": "2025-08-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "mobile",
       "startwert": null,
@@ -1040,6 +1070,7 @@
       ],
       "icon": null,
       "jahreskosten": 839.36,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": null,
@@ -1092,6 +1123,8 @@
       "prognose_methode": null,
       "prognose_real": null,
       "restlaufzeit": -193,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -1105,6 +1138,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": false,
       "seit": "2022-01-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "electricity",
       "startwert": null,
@@ -1182,6 +1217,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": null,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": null,
@@ -1234,6 +1270,8 @@
       "prognose_methode": null,
       "prognose_real": null,
       "restlaufzeit": 6442,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -1247,6 +1285,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": false,
       "seit": "2024-03-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "loan",
       "startwert": null,
@@ -1453,6 +1493,7 @@
       "historie": [],
       "icon": null,
       "jahreskosten": 372.0,
+      "kasko": null,
       "km_pro_jahr": null,
       "km_start": null,
       "kosten_bisher": 176.76,
@@ -1505,6 +1546,8 @@
       "prognose_methode": null,
       "prognose_real": 155.73,
       "restlaufzeit": null,
+      "sb_teilkasko": null,
+      "sb_vollkasko": null,
       "schluss_abschlaege": null,
       "schluss_grundkosten": null,
       "schluss_hinweise": [],
@@ -1518,6 +1561,8 @@
       "schlussablesung": null,
       "schlussablesung_moeglich": false,
       "seit": "2026-01-01",
+      "sf_haftpflicht": null,
+      "sf_kasko": null,
       "sofortbonus": null,
       "sparte": "hauskosten",
       "startwert": null,
@@ -1629,6 +1674,17 @@
           }
         },
         {
+          "name": "vertragsnummer",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": false,
+              "multiple": false
+            }
+          }
+        },
+        {
           "name": "tarif",
           "optional": true,
           "required": false,
@@ -1728,10 +1784,68 @@
           "selector": {
             "icon": {}
           }
+        },
+        {
+          "name": "portal_url",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": false,
+              "multiple": false,
+              "type": "url"
+            }
+          }
+        },
+        {
+          "name": "kuendigung_email",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": false,
+              "multiple": false,
+              "type": "email"
+            }
+          }
+        },
+        {
+          "name": "kuendigung_post",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": true,
+              "multiple": false
+            }
+          }
+        },
+        {
+          "name": "telefon",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": false,
+              "multiple": false,
+              "type": "tel"
+            }
+          }
+        },
+        {
+          "name": "notiz",
+          "optional": true,
+          "required": false,
+          "selector": {
+            "text": {
+              "multiline": true,
+              "multiple": false
+            }
+          }
         }
       ],
       "description_placeholders": null,
-      "errors": null,
+      "errors": {},
       "flow_id": "cflow-1",
       "handler": "tariffy",
       "last_step": null,
@@ -4026,6 +4140,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Öko Fix 12"
             },
@@ -4134,10 +4259,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-1",
         "handler": "tariffy",
         "last_step": null,
@@ -4495,6 +4678,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Gas Basis"
             },
@@ -4603,10 +4797,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-2",
         "handler": "tariffy",
         "last_step": null,
@@ -4969,6 +5221,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Trinkwasser"
             },
@@ -5077,10 +5340,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-3",
         "handler": "tariffy",
         "last_step": null,
@@ -5399,6 +5720,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Zweitarif"
             },
@@ -5507,10 +5839,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-4",
         "handler": "tariffy",
         "last_step": null,
@@ -5911,6 +6301,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "FTTH 300"
             },
@@ -6028,10 +6429,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-5",
         "handler": "tariffy",
         "last_step": null,
@@ -6191,6 +6650,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Flat 10 GB"
             },
@@ -6299,10 +6769,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-6",
         "handler": "tariffy",
         "last_step": null,
@@ -6462,6 +6990,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Basis 24"
             },
@@ -6570,10 +7109,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-7",
         "handler": "tariffy",
         "last_step": null,
@@ -6928,6 +7525,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Annuitätendarlehen"
             },
@@ -7033,10 +7641,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-8",
         "handler": "tariffy",
         "last_step": null,
@@ -7253,6 +7919,17 @@
             }
           },
           {
+            "name": "vertragsnummer",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          },
+          {
             "description": {
               "suggested_value": "Restmüll und Biotonne"
             },
@@ -7358,10 +8035,68 @@
             "selector": {
               "icon": {}
             }
+          },
+          {
+            "name": "portal_url",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "url"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_email",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "email"
+              }
+            }
+          },
+          {
+            "name": "kuendigung_post",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
+          },
+          {
+            "name": "telefon",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": false,
+                "multiple": false,
+                "type": "tel"
+              }
+            }
+          },
+          {
+            "name": "notiz",
+            "optional": true,
+            "required": false,
+            "selector": {
+              "text": {
+                "multiline": true,
+                "multiple": false
+              }
+            }
           }
         ],
         "description_placeholders": null,
-        "errors": null,
+        "errors": {},
         "flow_id": "rflow-9",
         "handler": "tariffy",
         "last_step": null,

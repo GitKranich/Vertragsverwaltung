@@ -40,6 +40,31 @@ export default ({ h, icon, isNum, METERED }) => class {
       button("edit", this._t("actEdit"), "edit"));
   }
 
+  /* Contact data and numbers of the contract (administrators only: the backend sends them only to them). Links are
+   * only made for https addresses, e-mail and phone; everything is shown as text, never as markup. */
+  _contactSection(c) {
+    const text = (label, value, multi = false) => (value ? h("div", { class: "row" }, h("span", { text: label }),
+      h("span", { text: String(value), style: multi ? "white-space: pre-line" : null })) : null);
+    const link = (label, value, href) => (value ? h("div", { class: "row" }, h("span", { text: label }),
+      h("span", {}, h("a", { href, target: "_blank", rel: "noopener noreferrer", text: String(value) }))) : null);
+    const portal = typeof c.portal_url === "string" && /^https:\/\/[^\s]+$/i.test(c.portal_url) ? c.portal_url : null;
+    const mail = typeof c.kuendigung_email === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.kuendigung_email) ? c.kuendigung_email : null;
+    const tel = typeof c.telefon === "string" ? c.telefon.replace(/[^0-9+]/g, "") : "";
+    const rows = [
+      text(this._t("customerNo"), c.kundennummer),
+      text(this._t("contractNo"), c.vertragsnummer),
+      text(this._t("meterNo"), c.zaehlernummer),
+      text(this._t("meterNoLow"), c.zaehlernummer_nt),
+      text(this._t("marketLocation"), c.marktlokation),
+      portal ? link(this._t("portal"), portal.replace(/^https:\/\//i, ""), portal) : text(this._t("portal"), c.portal_url),
+      mail ? link(this._t("cancelMail"), mail, `mailto:${mail}`) : text(this._t("cancelMail"), c.kuendigung_email),
+      text(this._t("cancelPost"), c.kuendigung_post, true),
+      tel ? link(this._t("phone"), c.telefon, `tel:${tel}`) : null,
+      text(this._t("note"), c.notiz, true),
+    ].filter(Boolean);
+    return rows.length ? h("div", { class: "sec" }, h("h4", { text: this._t("secContact") }), rows) : null;
+  }
+
   _detail(c) {
     const d = this._derive(c);
     const unit = this._unit(c);
@@ -63,6 +88,12 @@ export default ({ h, icon, isNum, METERED }) => class {
         row(this._t("houseCostType"), c.hauskostenart ? this._houseCostType(c.hauskostenart) : null),
         row(this._t("kmStart"), isNum(c.km_start) ? `${this._num(c.km_start, 0)} km` : null),
         row(this._t("kmPerYear"), isNum(c.km_pro_jahr) ? `${this._num(c.km_pro_jahr, 0)} km` : null),
+        // car insurance: no-claims classes, cover and excess (documentation only)
+        row(this._t("sfLiability"), c.sf_haftpflicht || null),
+        row(this._t("kasko"), c.kasko ? (this._t("kaskoTypes")[c.kasko] || c.kasko) : null),
+        row(this._t("sfKasko"), c.sf_kasko || null),
+        row(this._t("excessPartial"), isNum(c.sb_teilkasko) ? money(c.sb_teilkasko, 0) : null),
+        row(this._t("excessFull"), isNum(c.sb_vollkasko) ? money(c.sb_vollkasko, 0) : null),
         row(this._t("start"), c.beginn ? this._date(c.beginn) : null),
         row(this._t("end"), c.ende ? this._date(c.ende) : null),
         row(this._t("remaining"), isNum(c.restlaufzeit) ? this._t("daysLeft", { n: c.restlaufzeit }) : null),
@@ -74,6 +105,7 @@ export default ({ h, icon, isNum, METERED }) => class {
           ? `${this._date(c.erinnerung_datum)} · ${c.erinnerung_bestaetigt ? this._t("reminderDone") : c.erinnerung_aktiv ? this._t("reminderActive") : this._t("months", { n: c.erinnerung_monate })}`
           : null),
       ]),
+      this._contactSection(c),
       this._kreditSection(c),
       section(this._t("secPrices"), [
         row(this._t("unitPrice"), isNum(c.arbeitspreis) ? this._price(c.arbeitspreis, c.currency, pu) : null),

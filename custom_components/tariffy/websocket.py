@@ -57,7 +57,7 @@ ACTIONS = (
 @callback
 def ws_contracts(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Return all contracts."""
-    connection.send_result(msg["id"], async_snapshot(hass))
+    connection.send_result(msg["id"], async_snapshot(hass, connection.user.is_admin))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "tariffy/subscribe"})
@@ -68,7 +68,7 @@ def ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     @callback
     def _push() -> None:
         connection.send_message(
-            websocket_api.event_message(msg["id"], async_snapshot(hass))
+            websocket_api.event_message(msg["id"], async_snapshot(hass, connection.user.is_admin))
         )
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(

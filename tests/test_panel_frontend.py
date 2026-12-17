@@ -223,3 +223,17 @@ def test_an_open_contract_names_the_contract_year_and_the_last_365_days():
         assert TEXTS.count(f" {key}:") == 2, f"{key} must exist in English and German"
     assert "(isNum(c.restlaufzeit) || !c.ende)" in SOURCE
     assert "c.verbrauch_rollierend" in CODE
+
+
+def test_contact_data_are_text_and_only_safe_links():
+    """Contact data (taken over from weskona/tariffy 1.34.0): shown as text; a link only for an https address, an
+    e-mail address (mailto:) and a phone number with digits only (tel:)."""
+    block = CODE[CODE.index("  _contactSection(c) {"):]
+    block = block[: block.index("\n  }\n")]
+    assert "/^https:\\/\\/[^\\s]+$/i.test(c.portal_url)" in block
+    assert "`mailto:${mail}`" in block and "`tel:${tel}`" in block
+    assert 'c.telefon.replace(/[^0-9+]/g, "")' in block
+    assert 'rel: "noopener noreferrer"' in block
+    for key in ("secContact", "contractNo", "portal", "cancelMail", "cancelPost", "phone", "note",
+                "sfLiability", "sfKasko", "excessPartial", "excessFull", "kaskoTypes"):
+        assert TEXTS.count(f" {key}:") == 2, f"{key} must exist in English and German"

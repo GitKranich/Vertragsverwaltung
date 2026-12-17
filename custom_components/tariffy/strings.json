@@ -17,7 +17,13 @@
           "kuendigungsfrist": "Notice period (months)",
           "erinnerung_monate": "Cancellation reminder",
           "notify_target": "Notification target (notify service)",
-          "icon": "Icon"
+          "icon": "Icon",
+          "vertragsnummer": "Contract number",
+          "portal_url": "Customer portal (link)",
+          "kuendigung_email": "Cancellation e-mail address",
+          "kuendigung_post": "Cancellation postal address",
+          "telefon": "Provider phone number",
+          "notiz": "Note"
         },
         "data_description": {
           "name": "Short label shown in the device name, e.g. 'Electricity House'",
@@ -31,7 +37,13 @@
           "kuendigungsfrist": "Optional. Months before contract end by which the cancellation must be received. If set, the reminder refers to this deadline instead of the contract end.",
           "erinnerung_monate": "How many months before the cancellation deadline to show a reminder (before contract end, if no notice period is entered)",
           "notify_target": "Home Assistant notification service for the cancellation reminder",
-          "icon": "Own icon for this contract (for example mdi:car). Used in the panel and for the sensors of the contract. Empty = the icon of the category."
+          "icon": "Own icon for this contract (for example mdi:car). Used in the panel and for the sensors of the contract. Empty = the icon of the category.",
+          "vertragsnummer": "Optional. Your contract number from the contract or the confirmation.",
+          "portal_url": "Optional. Link to the provider's customer portal. Must start with https://.",
+          "kuendigung_email": "Optional. E-mail address to send the cancellation to.",
+          "kuendigung_post": "Optional. Postal address for a written cancellation.",
+          "telefon": "Optional. Phone number of the provider.",
+          "notiz": "Optional. Anything you want to remember about this contract."
         }
       },
       "reconfigure": {
@@ -50,7 +62,13 @@
           "kuendigungsfrist": "Notice period (months)",
           "erinnerung_monate": "Cancellation reminder",
           "notify_target": "Notification target (notify service)",
-          "icon": "Icon"
+          "icon": "Icon",
+          "vertragsnummer": "Contract number",
+          "portal_url": "Customer portal (link)",
+          "kuendigung_email": "Cancellation e-mail address",
+          "kuendigung_post": "Cancellation postal address",
+          "telefon": "Provider phone number",
+          "notiz": "Note"
         },
         "data_description": {
           "name": "Name of the contract: shown in the panel and used as the name of its device",
@@ -64,7 +82,13 @@
           "kuendigungsfrist": "Optional. Months before contract end by which the cancellation must be received. If set, the reminder refers to this deadline instead of the contract end.",
           "erinnerung_monate": "How many months before the cancellation deadline to show a reminder (before contract end, if no notice period is entered)",
           "notify_target": "Home Assistant notification service for the cancellation reminder",
-          "icon": "Own icon for this contract (for example mdi:car). Used in the panel and for the sensors of the contract. Empty = the icon of the category."
+          "icon": "Own icon for this contract (for example mdi:car). Used in the panel and for the sensors of the contract. Empty = the icon of the category.",
+          "vertragsnummer": "Optional. Your contract number from the contract or the confirmation.",
+          "portal_url": "Optional. Link to the provider's customer portal. Must start with https://.",
+          "kuendigung_email": "Optional. E-mail address to send the cancellation to.",
+          "kuendigung_post": "Optional. Postal address for a written cancellation.",
+          "telefon": "Optional. Phone number of the provider.",
+          "notiz": "Optional. Anything you want to remember about this contract."
         }
       },
       "energie": {
@@ -343,12 +367,22 @@
         "data": {
           "kennzeichen": "Licence plate",
           "km_start": "Odometer at contract start (km)",
-          "km_pro_jahr": "Allowed kilometres per year (km)"
+          "km_pro_jahr": "Allowed kilometres per year (km)",
+          "sf_haftpflicht": "No-claims class, liability",
+          "kasko": "Comprehensive cover (Kasko)",
+          "sf_kasko": "No-claims class, Kasko",
+          "sb_teilkasko": "Excess, partial cover (€)",
+          "sb_vollkasko": "Excess, fully comprehensive (€)"
         },
         "data_description": {
           "kennzeichen": "Treated like the customer number: not shown in the side panel",
           "km_start": "Odometer reading at the start of the contract",
-          "km_pro_jahr": "Kilometres per year agreed in the contract"
+          "km_pro_jahr": "Kilometres per year agreed in the contract",
+          "sf_haftpflicht": "Free text, for example SF 12, SF ½ or S",
+          "kasko": "None, partial (Teilkasko) or fully comprehensive (Vollkasko); fully comprehensive includes partial",
+          "sf_kasko": "Free text; only with Kasko",
+          "sb_teilkasko": "Excess for partial cover; also for fully comprehensive, which includes it",
+          "sb_vollkasko": "Excess for fully comprehensive cover only"
         }
       },
       "reconfigure_pauschal": {
@@ -383,12 +417,22 @@
         "data": {
           "kennzeichen": "Licence plate",
           "km_start": "Odometer at contract start (km)",
-          "km_pro_jahr": "Allowed kilometres per year (km)"
+          "km_pro_jahr": "Allowed kilometres per year (km)",
+          "sf_haftpflicht": "No-claims class, liability",
+          "kasko": "Comprehensive cover (Kasko)",
+          "sf_kasko": "No-claims class, Kasko",
+          "sb_teilkasko": "Excess, partial cover (€)",
+          "sb_vollkasko": "Excess, fully comprehensive (€)"
         },
         "data_description": {
           "kennzeichen": "Treated like the customer number: not shown in the side panel",
           "km_start": "Odometer reading at the start of the contract",
-          "km_pro_jahr": "Kilometres per year agreed in the contract"
+          "km_pro_jahr": "Kilometres per year agreed in the contract",
+          "sf_haftpflicht": "Free text, for example SF 12, SF ½ or S",
+          "kasko": "None, partial (Teilkasko) or fully comprehensive (Vollkasko); fully comprehensive includes partial",
+          "sf_kasko": "Free text; only with Kasko",
+          "sb_teilkasko": "Excess for partial cover; also for fully comprehensive, which includes it",
+          "sb_vollkasko": "Excess for fully comprehensive cover only"
         }
       },
       "wasser": {
@@ -691,7 +735,10 @@
     "error": {
       "invalid_number": "Not a valid number. Use a dot or comma as the decimal separator (e.g. 11.2 or 11,2).",
       "kredit_summe": "Enter a loan amount above zero.",
-      "kredit_zins": "Enter the nominal or the effective interest rate."
+      "kredit_zins": "Enter the nominal or the effective interest rate.",
+      "kontakt_zu_lang": "This entry is too long.",
+      "portal_url_https": "Enter a link that starts with https://.",
+      "email_ungueltig": "Enter a valid e-mail address."
     }
   },
   "options": {
@@ -793,6 +840,13 @@
         "chimney_sweep": "Chimney sweep",
         "winter_service": "Winter service",
         "caretaker": "Caretaker / building services"
+      }
+    },
+    "kasko": {
+      "options": {
+        "none": "None",
+        "partial": "Partial cover (Teilkasko)",
+        "full": "Fully comprehensive (Vollkasko)"
       }
     }
   },
