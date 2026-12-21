@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.47.0-beta.1] - 2026-12-21
+
+**Existing contracts keep working without any change.**
+
+### Added
+
+- **Tab "Accounts"** (administrators only): an overview of bank accounts, cards and securities accounts per property, grouped by type. Fields: name, type, bank, holder, IBAN (checked with its check digits), BIC, account number, bank code, online banking link (`https://` only), customer/login number, user name, where the login is kept, phone, currency, icon and note. The row shows the IBAN shortened, the details in full; IBAN, BIC, numbers and user name can be copied.
+- **No passwords:** there is no field for passwords, PINs or TANs, and text like "PIN: 1234" is refused. Only where the login is kept is noted.
+- Accounts are stored in `.storage/tariffy.konten`, sent to administrators only and are part of the backup file (missing ones are created on restore, the preview lists them). Deleting a property moves its accounts like its contracts.
+- New WebSocket commands `tariffy/konto_save` and `tariffy/konto_delete`; `tariffy/subscribe` sends `konten` (empty for other users), `tariffy/backup_preview` and `tariffy/backup_restore` name the accounts.
+
+- After the update reload the browser page once (Ctrl+F5).
+
+## [1.46.0] - 2026-12-21
+
+This release brings together the betas `1.46.0-beta.1` to `1.46.0-beta.3`. **Existing contracts keep working without any change**; all new fields are optional and empty.
+
+### Added
+
+- **Final meter reading** for electricity, gas and water contracts: the reading reported to the provider gives the expected final bill and becomes the start reading of the next contract (same meter); a term in the history can get its end reading.
+- **Contact data for every contract** (taken over from weskona/tariffy 1.34.0): contract number, customer portal, cancellation e-mail and postal address, provider phone and note, shown in the block "Contact and numbers" for administrators only.
+- **Car insurance:** no-claims classes, comprehensive cover and excesses (documentation only).
+
+### Fixed
+
+- Fixes taken over from weskona/tariffy 1.33.3 and 1.33.4: the old term ends the day before the switch, the forecast in the first days of a term, contracts without an end older than a year, a next contract starting on a debit day, the unit of gas contracts without a meter sensor.
+
+### Changed
+
+- A release is only created after its checks passed; `hacs.json` requires Home Assistant 2026.6.0.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.46.0-beta.3] - 2026-12-17
 
 Taken over from the original (weskona/tariffy 1.34.0). **Existing contracts keep working without any change**: all new fields are optional and empty.

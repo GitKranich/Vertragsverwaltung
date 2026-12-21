@@ -88,6 +88,11 @@ export default ({ h, icon, ownIcon, I18N }) => class {
     return (this._all || []).filter((c) => c.objekt_id === id).length;
   }
 
+  /* the accounts of a property (administrators get them, see tariffy-konten.js) */
+  _countKonten(id) {
+    return (this._konten || []).filter((k) => k.objekt_id === id).length;
+  }
+
   _renderObjekteDialog() {
     const dlg = this._dlg;
     const list = this._objekte || [];
@@ -100,7 +105,9 @@ export default ({ h, icon, ownIcon, I18N }) => class {
     ];
 
     const rows = list.map((o) => {
-      const count = this._countObjekt(o.id);
+      const konten = this._countKonten(o.id);
+      const contracts = this._countObjekt(o.id);
+      const count = contracts + konten; // what moves when the property is deleted
       const isDefault = o.id === this._defaultObjekt;
       if (dlg.editing === o.id) {
         return h("div", { class: "obj-row editing" },
@@ -120,7 +127,7 @@ export default ({ h, icon, ownIcon, I18N }) => class {
           h("div", { class: "ask" },
             h("span", { text: this._t("objDeleteAsk", { name: o.name }) }),
             count ? h("label", { class: "fld obj-move" },
-              h("span", { class: "lbl", text: this._t(count === 1 ? "objMoveTo1" : "objMoveTo", { n: String(count) }) }),
+              h("span", { class: "lbl", text: konten ? this._t("objMoveToAll") : this._t(count === 1 ? "objMoveTo1" : "objMoveTo", { n: String(count) }) }),
               h("select", { name: "obj-ziel", onchange: (ev) => { dlg.ziel = ev.target.value; } },
                 others.map((x) => h("option", { value: x.id, selected: x.id === dlg.ziel ? "" : null, text: x.name })))) : null,
             h("button", { class: "btn red", type: "button", disabled: busy ? "" : null, text: this._t("objDeleteYes"),
@@ -131,7 +138,8 @@ export default ({ h, icon, ownIcon, I18N }) => class {
       return h("div", { class: "obj-row" },
         h("span", { class: "obj-ic", "aria-hidden": "true" }, this._objektIcon(o)),
         h("span", { class: "obj-name" }, h("b", { text: o.name }),
-          h("span", { class: "t2", text: this._t(count === 1 ? "objContract" : "objContracts", { n: String(count) }) })),
+          h("span", { class: "t2", text: [this._t(contracts === 1 ? "objContract" : "objContracts", { n: String(contracts) }),
+            konten ? this._t(konten === 1 ? "objKonto" : "objKonten", { n: String(konten) }) : null].filter(Boolean).join(" · ") })),
         isDefault
           ? h("span", { class: "chip blue", text: this._t("objDefault") })
           : h("button", { class: "btn", type: "button", disabled: busy ? "" : null, text: this._t("objMakeDefault"),

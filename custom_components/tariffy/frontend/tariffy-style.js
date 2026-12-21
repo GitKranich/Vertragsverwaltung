@@ -481,5 +481,18 @@ details[open] summary .caret svg { transform: rotate(90deg); }
   .hm-names span { font-size: 9px; }
   summary { padding: 12px 14px; }
 }
+/* accounts (tariffy-konten.js) */
+.badge.konto { color: var(--blue); }
+.konto-hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+summary .konto-iban { font-weight: 500; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.row .konto-val { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; text-align: right; }
+.row .konto-val span { color: var(--text); overflow-wrap: anywhere; }
+.mono, .row .konto-val.mono span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.icon-btn.small { width: 28px; height: 28px; border-radius: 8px; }
+.icon-btn.small svg { width: 15px; height: 15px; }
+.row.note { white-space: pre-line; display: block; color: var(--text); }
+.fld.wide { grid-column: 1 / -1; }
+.fld textarea { resize: vertical; min-height: 64px; }
+@media (max-width: 560px) { summary .konto-iban { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;

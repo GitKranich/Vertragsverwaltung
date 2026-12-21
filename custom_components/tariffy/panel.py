@@ -24,7 +24,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.loader import async_get_integration
 
-from . import dokumente, objekte as objekte_mod
+from . import dokumente, konten as konten_mod, objekte as objekte_mod
 from .const import (
     CONF_DOKUMENTE,
     CONF_DOKUMENTE_FOLGE,
@@ -283,11 +283,14 @@ def async_contracts(hass: HomeAssistant, admin: bool = False) -> list[dict[str, 
 
 @callback
 def async_snapshot(hass: HomeAssistant, admin: bool = False) -> dict[str, Any]:
-    """Alles, was das Panel braucht: die Vertraege, die Objekte und das Default-Objekt."""
+    """Alles, was das Panel braucht: die Vertraege, die Objekte, das Default-Objekt und (nur fuer Administratoren,
+    persoenliche Daten) die Konten."""
     objekte = objekte_mod.cached(hass)
+    konten = konten_mod.cached(hass) if admin else None
     return {
         "contracts": async_contracts(hass, admin),
         **(objekte.payload() if objekte is not None else {"objekte": [], "default_objekt": None}),
+        "konten": konten.payload() if konten is not None else [],
     }
 
 

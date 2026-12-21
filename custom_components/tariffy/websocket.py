@@ -24,6 +24,7 @@ from . import (
     backup,
     dokumente,
     history,
+    konten,
     leerungen,
     meter_import,
     objekte,
@@ -697,8 +698,13 @@ def ws_backup_preview(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     except backup.BackupError as err:
         connection.send_error(msg["id"], err.code, err.code)
         return
+    store = konten.cached(hass)
     connection.send_result(
-        msg["id"], {"contracts": backup.plan(hass, contracts, backup.sanitize_objekte(msg["backup"]))}
+        msg["id"],
+        {
+            "contracts": backup.plan(hass, contracts, backup.sanitize_objekte(msg["backup"])),
+            "konten": store.vorschau(msg["backup"].get("konten")) if store is not None else [],
+        },
     )
 
 
@@ -832,6 +838,48 @@ async def ws_objekt_aktiv(hass: HomeAssistant, connection, msg: dict[str, Any]) 
         connection.send_error(msg["id"], "not_found", "not_found")
         return
     store.aktiv = msg["objekt_id"]
+    connection.send_result(msg["id"], {"ok": True})
+
+
+# ------------------------------------------------------------------ Konten
+KONTO_FELDER = {vol.Optional(feld): vol.Any(None, str) for feld in konten.FELDER}
+
+
+def _konto_fehler(connection, msg_id: int, err: konten.KontoError) -> None:
+    # das Feld steht in der Meldung, damit das Panel es markieren kann
+    connection.send_error(msg_id, err.code, err.feld or err.code)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "tariffy/konto_save", vol.Optional("konto_id"): vol.Any(None, str), **KONTO_FELDER}
+)
+@websocket_api.async_response
+async def ws_konto_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Legt ein Konto an (ohne konto_id) oder ersetzt seine Angaben. Kein Feld fuer Passwoerter oder PINs."""
+    store = await konten.async_get(hass)
+    values = {feld: msg.get(feld) for feld in konten.FELDER}
+    try:
+        konto_id = await store.async_save_konto(msg.get("konto_id"), values)
+    except konten.KontoError as err:
+        _konto_fehler(connection, msg["id"], err)
+        return
+    async_notify(hass)
+    connection.send_result(msg["id"], {"konto_id": konto_id})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "tariffy/konto_delete", vol.Required("konto_id"): str})
+@websocket_api.async_response
+async def ws_konto_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Loescht ein Konto."""
+    store = await konten.async_get(hass)
+    try:
+        await store.async_delete(msg["konto_id"])
+    except konten.KontoError as err:
+        _konto_fehler(connection, msg["id"], err)
+        return
+    async_notify(hass)
     connection.send_result(msg["id"], {"ok": True})
 
 
@@ -1191,6 +1239,8 @@ COMMANDS = (
     ws_objekt_delete,
     ws_objekt_default,
     ws_objekt_aktiv,
+    ws_konto_save,
+    ws_konto_delete,
     ws_zaehler_vorschlag,
     ws_zaehler_anlegen,
     ws_abfall_einstellungen,

@@ -7,6 +7,38 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.47.0-beta.1] - 2026-12-21
+
+**Bestehende Verträge laufen ohne Änderung weiter.**
+
+### Hinzugefügt
+
+- **Tab „Konten“** (nur Administratoren): eine Übersicht der Bankkonten, Karten und Depots je Objekt, gruppiert nach Kontoart. Felder: Bezeichnung, Kontoart, Bank, Inhaber, IBAN (mit Prüfziffern geprüft), BIC, Kontonummer, BLZ, Link zum Online-Banking (nur `https://`), Kunden-/Anmeldenummer, Benutzername, wo die Zugangsdaten liegen, Telefon, Währung, Icon und Notiz. Die Zeile zeigt die IBAN gekürzt, die Details vollständig; IBAN, BIC, Nummern und Benutzername lassen sich kopieren.
+- **Keine Passwörter:** Es gibt kein Feld für Passwörter, PINs oder TANs, und Text wie „PIN: 1234“ wird abgelehnt. Festgehalten wird nur, wo die Zugangsdaten liegen.
+- Die Konten liegen in `.storage/tariffy.konten`, gehen nur an Administratoren und stehen in der Sicherungsdatei (fehlende werden beim Wiederherstellen angelegt, die Vorschau nennt sie). Beim Löschen eines Objekts ziehen seine Konten wie seine Verträge um.
+- Neue WebSocket-Befehle `tariffy/konto_save` und `tariffy/konto_delete`; `tariffy/subscribe` liefert `konten` (leer für andere Benutzer), `tariffy/backup_preview` und `tariffy/backup_restore` nennen die Konten.
+
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.46.0] - 2026-12-21
+
+Diese Version fasst die Betas `1.46.0-beta.1` bis `1.46.0-beta.3` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; alle neuen Felder sind freiwillig und leer.
+
+### Hinzugefügt
+
+- **Schlussablesung** für Strom-, Gas- und Wasserverträge: Der an den Anbieter gemeldete Stand ergibt die voraussichtliche Schlussrechnung und wird Anfangsstand des Folgevertrags (gleicher Zähler); eine Laufzeit der Historie kann ihren Endstand bekommen.
+- **Kontaktdaten je Vertrag** (übernommen aus weskona/tariffy 1.34.0): Vertragsnummer, Kundenportal, Kündigungs-E-Mail und -Postanschrift, Telefon des Anbieters und Notiz, im Block „Kontakt und Nummern“ nur für Administratoren.
+- **Kfz-Versicherung:** SF-Klassen, Kasko und Selbstbeteiligungen (nur zur Dokumentation).
+
+### Behoben
+
+- Fehlerbehebungen aus weskona/tariffy 1.33.3 und 1.33.4: Die alte Laufzeit endet am Tag vor dem Wechsel, Prognose in den ersten Tagen einer Laufzeit, Verträge ohne Ende älter als ein Jahr, Folgevertrag mit Beginn an einem Abbuchungstag, Einheit bei Gasverträgen ohne Zählersensor.
+
+### Geändert
+
+- Ein Release entsteht erst nach bestandenen Prüfungen; `hacs.json` verlangt Home Assistant 2026.6.0.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.46.0-beta.3] - 2026-12-17
 
 Übernommen aus dem Original (weskona/tariffy 1.34.0). **Bestehende Verträge laufen ohne jede Änderung weiter**: alle neuen Felder sind freiwillig und leer.

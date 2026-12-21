@@ -38,7 +38,19 @@
   let defaultObjekt = params.get("objekt") || fixtures.default_objekt || null;
   let push = null;
   let contractList = [];
-  const send = () => push && push({ contracts: contractList, objekte: JSON.parse(JSON.stringify(objekte)), default_objekt: defaultObjekt });
+  // the accounts (administrators only, like the backend); konten=none starts without any
+  let konten = params.get("konten") === "none" || params.get("admin") === "0" ? [] : [
+    { id: "k1", name: "Girokonto", kontoart: "giro", bank: "Musterbank", inhaber: "Max Mustermann", iban: "DE89370400440532013000",
+      bic: "COBADEFFXXX", online_banking: "https://banking.example.com", kundennummer: "123456789", benutzername: "max",
+      zugang_hinweis: "Passwortmanager, Eintrag Musterbank", telefon: "+49 69 123456", notiz: "Gehaltskonto\nDispo 1.000 €",
+      objekt_id: (fixtures.objekte || [])[0] ? fixtures.objekte[0].id : undefined },
+    { id: "k2", name: "Tagesgeld", kontoart: "tagesgeld", bank: "Direktbank", iban: "DE02120300000000202051",
+      objekt_id: (fixtures.objekte || [])[0] ? fixtures.objekte[0].id : undefined },
+    { id: "k3", name: "Visa Karte", kontoart: "kreditkarte", bank: "Musterbank",
+      objekt_id: (fixtures.objekte || [])[0] ? fixtures.objekte[0].id : undefined },
+  ];
+  const send = () => push && push({ contracts: contractList, objekte: JSON.parse(JSON.stringify(objekte)), default_objekt: defaultObjekt,
+    konten: JSON.parse(JSON.stringify(konten)) });
   let createSteps = 0;
   panel.hass = {
     user: { is_admin: params.get("admin") !== "0" },
@@ -119,6 +131,17 @@
         return { monate, tage, prognose, zaehler: true, perioden: { jahr, monat: monat.slice(0, 36), woche } };
       }
       if (message.type === "tariffy/objekt_aktiv") return { ok: true };
+      if (message.type === "tariffy/konto_save") { // like the backend: a name is required, a bad IBAN is refused with its field
+        if (!message.name) throw Object.assign(new Error("name"), { code: "invalid_name" });
+        if (message.iban && !/^[A-Z]{2}\d{2}[A-Z0-9 ]{11,40}$/i.test(message.iban)) throw Object.assign(new Error("iban"), { code: "invalid_iban" });
+        const values = Object.fromEntries(Object.entries(message).filter(([k, v]) => v !== null && k !== "type" && k !== "konto_id"));
+        if (values.iban) values.iban = values.iban.replace(/\s/g, "").toUpperCase();
+        const id = message.konto_id || `k${konten.length + 1}`;
+        konten = konten.filter((k) => k.id !== id).concat([{ id, objekt_id: defaultObjekt, ...values }]);
+        setTimeout(send);
+        return { konto_id: id };
+      }
+      if (message.type === "tariffy/konto_delete") { konten = konten.filter((k) => k.id !== message.konto_id); setTimeout(send); return { ok: true }; }
       if (message.type === "tariffy/zaehler_vorschlag") return { name: "Stromzähler Haus", ablesung: "Ablesung", unit: "kWh", device_class: "energy", step: 0.1 };
       if (message.type === "input_number/create") return { id: "stromzahler_haus_ablesung", name: message.name };
       if (message.type === "input_number/delete") return null;

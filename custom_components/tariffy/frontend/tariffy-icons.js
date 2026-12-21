@@ -53,6 +53,11 @@ export const ICONS = {
   waste_gelb: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }], ["path", { d: "M10 12.500l2-2 2 2M12 10.500v6" }]],
   waste_glas: [["path", { d: "M10 3h4v4l1.500 2.500V20a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V9.500L10 7z" }], ["path", { d: "M8.500 13h7" }]],
   waste_other: [["path", { d: "M5 7h14M9 7V4.500h6V7M6.500 7l1 13h9l1-13" }]],
+  bank: [["path", { d: "M3 9.500 12 4l9 5.500M4.500 10v8M9 10v8M15 10v8M19.500 10v8M3 20h18" }]],
+  card: [["rect", { x: "3", y: "5.500", width: "18", height: "13", rx: "2" }], ["path", { d: "M3 10h18M7 15h4" }]],
+  depot: [["path", { d: "M4 19h16M5 15l4-4 3 3 6-7" }], ["path", { d: "M15 7h3v3" }]],
+  copy: [["rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }], ["path", { d: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" }]],
+  check: [["path", { d: "M5 12.500l4.500 4.500L19 7.500" }]],
   other: [
     ["circle", { cx: "6", cy: "12", r: "1.600", fill: "currentColor" }],
     ["circle", { cx: "12", cy: "12", r: "1.600", fill: "currentColor" }],
