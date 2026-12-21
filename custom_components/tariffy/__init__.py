@@ -8,7 +8,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from . import leerungen, objekte
+from . import konten, leerungen, objekte
 from .backup import async_remember_deleted
 from .const import (
     CONF_SPARTE,
@@ -58,6 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TariffyConfigEntry) -> b
     """Einen Vertrag (ConfigEntry) einrichten."""
     # jeder Vertrag gehoert fest zu einem Objekt (alte Vertraege kommen hier ins Default-Objekt)
     await objekte.async_setup_entry(hass, entry)
+    # die Konten (Uebersicht im Panel) einmal laden, damit das Panel sie sofort zeigen kann
+    await konten.async_get(hass)
     coordinator = TariffyCoordinator(hass, entry)
     # Vertrag "Abfallgebuehren" mit Behaeltern: Termine, Nachfragen und Zaehler (vor der ersten Berechnung, die die
     # gespeicherten Termine fuer die Prognose braucht)

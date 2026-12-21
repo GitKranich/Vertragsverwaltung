@@ -25,7 +25,7 @@ from pathlib import Path
 from playwright.sync_api import Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-TABS = 5  # overview, costs, contracts, history, backup
+TABS = 6  # overview, costs, contracts, accounts, history, backup
 FAILURES: list[str] = []
 
 
@@ -105,6 +105,7 @@ def states(browser, base: str) -> None:
     page, errors = open_page(browser, f"{base}?lang=de&admin=0")
     click_tab(page, 2)
     check(shadow_count(page, ".row-actions") == 0, "without administrator rights there are no buttons to change a contract")
+    check(shadow_count(page, ".tab") == TABS - 2, "without administrator rights: no tabs for accounts and backup")
     check(not errors, f"no administrator: no browser error {errors}")
     page.close()
 
@@ -336,6 +337,67 @@ def statistik(browser, base: str) -> None:
     page.close()
 
 
+def accounts(browser, base: str) -> None:
+    """The tab "Accounts": groups, details with copy buttons, the dialog with its checks, add, edit, delete."""
+    root = "window.__panel.shadowRoot"
+    for narrow in (False, True):
+        page, errors = open_page(browser, f"{base}?lang=de" + ("&narrow=1" if narrow else ""), 390 if narrow else 1280)
+        click_tab(page, 3)
+        check(shadow_count(page, "details[data-konto]") == 3, f"accounts {narrow=}: three accounts")
+        check(shadow_count(page, ".group") == 3, f"accounts {narrow=}: grouped by type")
+        text = page.evaluate(f"() => {root}.textContent")
+        check("DE89 •••• 3000" in text, f"accounts {narrow=}: the IBAN is masked in the row")
+        summary = page.evaluate(f"() => {root}.querySelector('details[data-konto=\"k1\"] summary').textContent")
+        check("DE89 3704" not in summary, f"accounts {narrow=}: the full IBAN only in the details")
+        page.evaluate(f"() => {root}.querySelector('details[data-konto=\"k1\"] summary').click()")
+        page.wait_for_timeout(150)
+        check("DE89 3704 0044 0532 0130 00" in page.evaluate(f"() => {root}.textContent"), f"accounts {narrow=}: details show the IBAN")
+        check(shadow_count(page, "details[data-konto=\"k1\"] .icon-btn.small") >= 3, f"accounts {narrow=}: copy buttons")
+        check(not errors, f"accounts {narrow=}: no browser error {errors}")
+        page.close()
+
+    page, errors = open_page(browser, f"{base}?lang=de")
+    click_tab(page, 3)
+    page.evaluate(f"() => {root}.querySelector('.list-head .btn').click()")
+    page.wait_for_timeout(150)
+    check(shadow_count(page, ".overlay .dialog") == 1, "accounts: the button opens the dialog")
+    check("Keine Passwörter" in page.evaluate(f"() => {root}.querySelector('.overlay').textContent"), "accounts: the dialog warns about passwords")
+    check(page.evaluate(f"() => {root}.querySelectorAll('.overlay input[type=password]').length") == 0, "accounts: no password field")
+    # a bad IBAN: the field is marked and the dialog stays open
+    page.evaluate(f"""() => {{
+        const set = (n, v) => {{ const el = {root}.querySelector(`[name=k-${{n}}]`); el.value = v; el.dispatchEvent(new Event('input')); }};
+        set('name', 'Neues Konto'); set('iban', 'XX');
+        {root}.querySelector('.overlay .btn.go').click();
+    }}""")
+    page.wait_for_timeout(200)
+    check(shadow_count(page, ".overlay .fld.bad [name=k-iban]") == 1, "accounts: a bad IBAN marks its field")
+    check(shadow_count(page, ".overlay .err") == 1, "accounts: and says why")
+    page.evaluate(f"""() => {{
+        const el = {root}.querySelector('[name=k-iban]'); el.value = 'DE02 1203 0000 0000 2020 51'; el.dispatchEvent(new Event('input'));
+        {root}.querySelector('.overlay .btn.go').click();
+    }}""")
+    page.wait_for_timeout(300)
+    check(shadow_count(page, ".overlay .dialog") == 0, "accounts: saving closes the dialog")
+    check(shadow_count(page, "details[data-konto]") == 4, "accounts: the new account is listed")
+    # edit and delete
+    page.evaluate(f"() => {root}.querySelector('details[data-konto=\"k2\"] .row-actions .icon-btn').click()")
+    page.wait_for_timeout(150)
+    check(page.evaluate(f"() => {root}.querySelector('[name=k-name]').value") == "Tagesgeld", "accounts: edit fills the form")
+    page.evaluate(f"() => {root}.querySelector('.overlay .btn.red').click()")
+    page.wait_for_timeout(100)
+    page.evaluate(f"() => {root}.querySelector('.overlay .ask .btn.red').click()")
+    page.wait_for_timeout(300)
+    check(shadow_count(page, "details[data-konto]") == 3, "accounts: deleting removes the account")
+    check(not errors, f"accounts dialog: no browser error {errors}")
+    page.close()
+
+    page, errors = open_page(browser, f"{base}?lang=en&konten=none")
+    click_tab(page, 3)
+    check("No accounts yet" in page.evaluate(f"() => {root}.textContent"), "accounts: empty state")
+    check(not errors, f"accounts empty: no browser error {errors}")
+    page.close()
+
+
 def main() -> int:
     server, base = serve()
     try:
@@ -349,6 +411,7 @@ def main() -> int:
             create_meter(browser, base)
             estimated(browser, base)
             statistik(browser, base)
+            accounts(browser, base)
             browser.close()
     finally:
         server.shutdown()

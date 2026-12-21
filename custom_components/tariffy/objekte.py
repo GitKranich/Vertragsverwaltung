@@ -6,7 +6,7 @@ eigenen Speicher (`.storage/tariffy.objekte`) zusammen mit dem Default-Objekt, d
 * Gibt es noch kein Objekt, legt der erste Zugriff eines an ("Zuhause"/"Home") und macht es zum Default.
 * Ein Vertrag ohne (oder mit unbekanntem) Objekt wird beim Einrichten fest dem Default-Objekt zugeordnet. Bewusst
   kein stiller Rueckfall: sonst wanderten diese Vertraege mit, wenn spaeter ein anderes Objekt Default wird.
-* Ein Objekt laesst sich nur loeschen, wenn keine Vertraege mehr dazugehoeren oder ein Ziel fuer sie genannt ist;
+* Ein Objekt laesst sich nur loeschen, wenn keine Vertraege und Konten mehr dazugehoeren oder ein Ziel fuer sie genannt ist;
   das letzte Objekt bleibt immer bestehen.
 """
 
@@ -132,14 +132,19 @@ class Objekte:
             raise ObjektError("not_found")
         if len(self.items) <= 1:
             raise ObjektError("last_objekt")
+        from . import konten as konten_mod  # noqa: PLC0415 - konten.py importiert dieses Modul
+
         betroffen = vertraege_von(self.hass, objekt_id)
-        if betroffen:
+        konten = await konten_mod.async_get(self.hass)
+        if betroffen or konten.von_objekt(objekt_id):
             if ziel is None:
                 raise ObjektError("has_contracts")
             if ziel == objekt_id or self.get(ziel) is None:
                 raise ObjektError("invalid_target")
         for entry in betroffen:
             zuordnen(self.hass, entry, ziel)
+        if ziel is not None:
+            await konten.async_umziehen(objekt_id, ziel)
         self.items = [item for item in self.items if item["id"] != objekt_id]
         if self.default == objekt_id:
             self.default = ziel if ziel and self.get(ziel) else self.items[0]["id"]

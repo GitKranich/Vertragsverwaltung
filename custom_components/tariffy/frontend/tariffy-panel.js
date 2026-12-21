@@ -20,7 +20,7 @@ let STYLE;
  * still waiting for its parts defines it too late. The parts arrive a moment later and the panel draws itself then. */
 /* The tabs and dialogs are modules of their own (tariffy-overview.js, tariffy-costs.js, ...). Each one returns a class
  * whose methods are copied onto the panel once everything has arrived, so they are written exactly as in the class. */
-const MIXINS = ["overview", "flow", "backup", "contract", "meter", "docs", "history", "costs", "contracts", "objekte", "abfall", "statistik"];
+const MIXINS = ["overview", "flow", "backup", "contract", "meter", "docs", "history", "costs", "contracts", "objekte", "abfall", "statistik", "konten"];
 const PARTS = Promise.all([
   import(`./tariffy-i18n.js${VERSION}`),
   import(`./tariffy-icons.js${VERSION}`),
@@ -42,7 +42,9 @@ const PARTS = Promise.all([
 });
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const TABS = ["overview", "costs", "contracts", "history", "backup"];
+const TABS = ["overview", "costs", "contracts", "konten", "history", "backup"];
+// tabs with personal data: the backend sends their data to administrators only
+const ADMIN_TABS = new Set(["konten", "backup"]);
 // contracts that are billed by consumption; everything else (internet, mobile, ...) is a flat rate
 // column widths shared by the cost tables, so that their columns line up
 const GRID = ["24%", "15.2%", "15.2%", "15.2%", "15.2%", "15.2%"];
@@ -111,6 +113,7 @@ class TariffyPanel extends HTMLElement {
     this._all = null; // all contracts as the backend sends them
     this._objekte = []; // the properties ("Objekte") and the default one
     this._defaultObjekt = null;
+    this._konten = []; // the accounts (administrators only, see tariffy-konten.js)
     this._objekt = null; // the property shown; null = the default one when the panel opens
     this._error = null;
     this._narrow = false;
@@ -200,6 +203,7 @@ class TariffyPanel extends HTMLElement {
           this._all = Array.isArray(event.contracts) ? event.contracts : [];
           this._objekte = Array.isArray(event.objekte) ? event.objekte : [];
           this._defaultObjekt = event.default_objekt || null;
+          this._konten = Array.isArray(event.konten) ? event.konten : [];
           this._pickObjekt();
           this._filterObjekt();
           this._error = null;
@@ -423,6 +427,8 @@ class TariffyPanel extends HTMLElement {
       wrap.appendChild(h("div", { class: "state", text: this._t("loading") }));
     } else if (this._tab === "backup" && this._isAdmin) {
       wrap.appendChild(this._backup());
+    } else if (this._tab === "konten" && this._isAdmin) {
+      wrap.appendChild(this._kontenTab());
     } else if (this._all.length === 0) {
       wrap.appendChild(this._empty());
     } else if (this._contracts.length === 0) {
@@ -461,7 +467,7 @@ class TariffyPanel extends HTMLElement {
       : null;
     const tabs = h(
       "div", { class: "tabs", role: "tablist" },
-      TABS.filter((tab) => tab !== "backup" || this._isAdmin).map((tab) => h("button", {
+      TABS.filter((tab) => !ADMIN_TABS.has(tab) || this._isAdmin).map((tab) => h("button", {
         class: "tab", role: "tab", "aria-selected": String(this._tab === tab), text: this._t(tab),
         onclick: () => { this._tab = tab; this._saveTab(tab); this._render(); },
       }))

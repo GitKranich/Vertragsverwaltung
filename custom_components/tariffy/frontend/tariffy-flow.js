@@ -328,6 +328,7 @@ export default ({ h, icon, isNum, FLOWS, ownIcon }) => class {
     if (dlg.mode === "aussen") { this._renderAussenDialog(); return; }
     if (dlg.mode === "doc") { this._renderDocDialog(); return; }
     if (dlg.mode === "objekte") { this._renderObjekteDialog(); return; }
+    if (dlg.mode === "konto") { this._renderKontoDialog(); return; }
     if (dlg.mode === "zaehler") { this._renderZaehlerDialog(); return; }
     if (dlg.mode === "abfallCfg") { this._renderAbfallCfg(); return; }
     if (dlg.mode === "behaelter") { this._renderBehaelter(); return; }

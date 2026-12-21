@@ -29,7 +29,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
-from . import const, objekte as objekte_mod
+from . import const, konten as konten_mod, objekte as objekte_mod
 from .const import BASIS_FELDER, CONF_OBJEKT, CONF_SPARTE, DOMAIN, NEXT_PREFIX, SPARTEN
 from .kontakt import kontakt_pruefen_import
 
@@ -177,6 +177,7 @@ async def async_build_backup(hass: HomeAssistant) -> dict[str, Any]:
         "version": str(version),
         "contracts": [_contract_of(entry) for entry in hass.config_entries.async_entries(DOMAIN)],
         **(objekte.payload() if (objekte := objekte_mod.cached(hass)) is not None else {}),
+        **({"konten": konten.payload()} if (konten := konten_mod.cached(hass)) is not None and konten.items else {}),
     }
 
 
@@ -240,7 +241,13 @@ async def async_restore(hass: HomeAssistant, raw: Any) -> dict[str, list[str]]:
             contract = {**contract, "data": {**contract["data"], CONF_OBJEKT: mapping[backup_objekt]}}
         await _create(hass, contract)
         created.append(contract["title"])
-    return {"created": created, "skipped": skipped}
+    # die Konten: fehlende anlegen, vorhandene bleiben unberuehrt (aeltere Sicherungen haben keine)
+    konten = await konten_mod.async_get(hass)
+    konten_neu = await konten.async_restore(raw.get("konten") if isinstance(raw, dict) else None, mapping)
+    result: dict[str, list[str]] = {"created": created, "skipped": skipped}
+    if konten_neu:
+        result["konten"] = konten_neu
+    return result
 
 
 # ------------------------------------------------------- geloeschte Vertraege

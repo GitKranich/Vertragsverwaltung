@@ -50,7 +50,9 @@ export default ({ h, I18N }) => class {
     } else if (file) {
       try {
         const backup = JSON.parse(await file.text());
-        bk.plan = (await this._hass.callWS({ type: "tariffy/backup_preview", backup })).contracts;
+        const preview = await this._hass.callWS({ type: "tariffy/backup_preview", backup });
+        bk.plan = preview.contracts;
+        bk.konten = Array.isArray(preview.konten) ? preview.konten : []; // accounts that would be created
         bk.backup = backup;
         bk.file = file.name;
       } catch (err) {
@@ -78,7 +80,8 @@ export default ({ h, I18N }) => class {
     return this._bkRun(() => this._hass.callWS({ type: "tariffy/backup_restore", backup: bk.backup }), (r) => {
       bk.plan = null;
       bk.backup = null;
-      return this._t("bkDone", { c: r.created.length, s: r.skipped.length });
+      const done = this._t("bkDone", { c: r.created.length, s: r.skipped.length });
+      return Array.isArray(r.konten) && r.konten.length ? `${done} ${this._t("bkDoneKonten", { n: r.konten.length })}` : done;
     });
   }
 
@@ -102,12 +105,15 @@ export default ({ h, I18N }) => class {
       h("h3", { class: "group-title" }, h("span", { text: this._t(title) })), h("div", { class: "bk" }, children));
     const text = (key) => h("p", { text: this._t(key) });
 
-    const creating = (bk.plan || []).filter((step) => step.action === "create").length;
+    const creating = (bk.plan || []).filter((step) => step.action === "create").length + (bk.plan ? (bk.konten || []).length : 0);
     const plan = bk.plan ? [
       h("table", {}, h("thead", {}, h("tr", {}, [this._t("colContract"), ""].map((label) => h("th", { text: label })))),
         h("tbody", {}, bk.plan.map((step) => h("tr", {},
           h("td", {}, step.title, h("span", { class: "t2", text: [this._t("sparte")[step.sparte] || step.sparte, step.objekt].filter(Boolean).join(" · ") })),
-          h("td", { class: step.action === "create" ? "green-t" : "muted-t", text: this._t(step.action === "create" ? "bkPlanCreate" : "bkPlanSkip") }))))),
+          h("td", { class: step.action === "create" ? "green-t" : "muted-t", text: this._t(step.action === "create" ? "bkPlanCreate" : "bkPlanSkip") }))),
+        (bk.konten || []).map((name) => h("tr", {},
+          h("td", {}, name, h("span", { class: "t2", text: this._t("konto") })),
+          h("td", { class: "green-t", text: this._t("bkPlanCreate") }))))),
       creating === 0 ? h("p", { text: this._t("bkNothing") }) : null,
       creating > 0 && bk.asking === "restore"
         ? ask(this._t("bkAskRestore", { n: creating }), this._t("bkYesRestore"), () => this._bkRestore())
