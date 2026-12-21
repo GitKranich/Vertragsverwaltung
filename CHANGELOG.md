@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-21
+
+This release brings together the betas `1.46.0-beta.1` to `1.46.0-beta.3`. **Existing contracts keep working without any change**; all new fields are optional and empty.
+
+### Added
+
+- **Final meter reading** for electricity, gas and water contracts: the reading reported to the provider gives the expected final bill and becomes the start reading of the next contract (same meter); a term in the history can get its end reading.
+- **Contact data for every contract** (taken over from weskona/tariffy 1.34.0): contract number, customer portal, cancellation e-mail and postal address, provider phone and note, shown in the block "Contact and numbers" for administrators only.
+- **Car insurance:** no-claims classes, comprehensive cover and excesses (documentation only).
+
+### Fixed
+
+- Fixes taken over from weskona/tariffy 1.33.3 and 1.33.4: the old term ends the day before the switch, the forecast in the first days of a term, contracts without an end older than a year, a next contract starting on a debit day, the unit of gas contracts without a meter sensor.
+
+### Changed
+
+- A release is only created after its checks passed; `hacs.json` requires Home Assistant 2026.6.0.
+- After the update reload the browser page once (Ctrl+F5).
+
 ## [1.46.0-beta.3] - 2026-12-17
 
 Taken over from the original (weskona/tariffy 1.34.0). **Existing contracts keep working without any change**: all new fields are optional and empty.

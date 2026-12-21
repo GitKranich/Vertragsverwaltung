@@ -7,6 +7,25 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-21
+
+Diese Version fasst die Betas `1.46.0-beta.1` bis `1.46.0-beta.3` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; alle neuen Felder sind freiwillig und leer.
+
+### Hinzugefügt
+
+- **Schlussablesung** für Strom-, Gas- und Wasserverträge: Der an den Anbieter gemeldete Stand ergibt die voraussichtliche Schlussrechnung und wird Anfangsstand des Folgevertrags (gleicher Zähler); eine Laufzeit der Historie kann ihren Endstand bekommen.
+- **Kontaktdaten je Vertrag** (übernommen aus weskona/tariffy 1.34.0): Vertragsnummer, Kundenportal, Kündigungs-E-Mail und -Postanschrift, Telefon des Anbieters und Notiz, im Block „Kontakt und Nummern“ nur für Administratoren.
+- **Kfz-Versicherung:** SF-Klassen, Kasko und Selbstbeteiligungen (nur zur Dokumentation).
+
+### Behoben
+
+- Fehlerbehebungen aus weskona/tariffy 1.33.3 und 1.33.4: Die alte Laufzeit endet am Tag vor dem Wechsel, Prognose in den ersten Tagen einer Laufzeit, Verträge ohne Ende älter als ein Jahr, Folgevertrag mit Beginn an einem Abbuchungstag, Einheit bei Gasverträgen ohne Zählersensor.
+
+### Geändert
+
+- Ein Release entsteht erst nach bestandenen Prüfungen; `hacs.json` verlangt Home Assistant 2026.6.0.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.46.0-beta.3] - 2026-12-17
 
 Übernommen aus dem Original (weskona/tariffy 1.34.0). **Bestehende Verträge laufen ohne jede Änderung weiter**: alle neuen Felder sind freiwillig und leer.
