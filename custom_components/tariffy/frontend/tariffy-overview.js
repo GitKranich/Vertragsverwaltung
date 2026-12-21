@@ -361,7 +361,7 @@ export default ({ h, svg, icon, isNum, METERED, GRID }) => class {
           : null,
         this._tile(this._t("consumption"), `${c.verbrauch_geschaetzt ? "≈ " : ""}${this._num(c.verbrauch_bisher, 0)} ${unit}`,
           c.verbrauch_geschaetzt ? this._t("estimated")
-            : isNum(c.verbrauch_hochgerechnet) ? this._t("projected", { v: `${this._num(c.verbrauch_hochgerechnet, 0)} ${unit}` }) : null),
+            : isNum(c.verbrauch_hochgerechnet) ? this._t(c.verbrauch_rollierend ? "projectedRolling" : "projected", { v: `${this._num(c.verbrauch_hochgerechnet, 0)} ${unit}` }) : null),
       ]
       : [
         this._tile(this._t("instalment"), this._money(c.abschlag, c.currency, { digits: 2 })),

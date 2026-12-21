@@ -319,7 +319,8 @@ class TariffyPanel extends HTMLElement {
     const v = this._money(rec, c.currency, { digits: 2 });
     if (!isNum(c.abschlag) || Math.abs(rec - c.abschlag) < 0.5) return this._t("adviceOk");
     if (this._late(c)) { // a few weeks before the end the whole difference would fall on one month: say what is expected instead
-      return this._t(c.prognose_real < 0 ? "adviceLateDue" : "adviceLateCredit", {
+      // a contract without an end has no days left to name: its contract year is almost over
+      return this._t(c.ende ? (c.prognose_real < 0 ? "adviceLateDue" : "adviceLateCredit") : (c.prognose_real < 0 ? "adviceLateDueYear" : "adviceLateCreditYear"), {
         n: c.restlaufzeit, b: this._money(Math.abs(c.prognose_real), c.currency), s: this._money(c.abschlag_naechste_laufzeit, c.currency, { digits: 2 }),
       });
     }
@@ -329,7 +330,7 @@ class TariffyPanel extends HTMLElement {
   /* under two months (or payments) to the end of the contract (the backend decides): no instalment for the rest of the term
    * any more, but the amount that fits a whole term (taken over from weskona/tariffy 1.33.1) */
   _late(c) {
-    return c.abschlag_kurz_vor_ende === true && isNum(c.abschlag_naechste_laufzeit) && isNum(c.prognose_real) && isNum(c.restlaufzeit);
+    return c.abschlag_kurz_vor_ende === true && isNum(c.abschlag_naechste_laufzeit) && isNum(c.prognose_real) && (isNum(c.restlaufzeit) || !c.ende);
   }
 
   _covered(value) {

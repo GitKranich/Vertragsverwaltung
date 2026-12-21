@@ -7,6 +7,73 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-21
+
+Diese Version fasst die Betas `1.46.0-beta.1` bis `1.46.0-beta.3` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; alle neuen Felder sind freiwillig und leer.
+
+### Hinzugefügt
+
+- **Schlussablesung** für Strom-, Gas- und Wasserverträge: Der an den Anbieter gemeldete Stand ergibt die voraussichtliche Schlussrechnung und wird Anfangsstand des Folgevertrags (gleicher Zähler); eine Laufzeit der Historie kann ihren Endstand bekommen.
+- **Kontaktdaten je Vertrag** (übernommen aus weskona/tariffy 1.34.0): Vertragsnummer, Kundenportal, Kündigungs-E-Mail und -Postanschrift, Telefon des Anbieters und Notiz, im Block „Kontakt und Nummern“ nur für Administratoren.
+- **Kfz-Versicherung:** SF-Klassen, Kasko und Selbstbeteiligungen (nur zur Dokumentation).
+
+### Behoben
+
+- Fehlerbehebungen aus weskona/tariffy 1.33.3 und 1.33.4: Die alte Laufzeit endet am Tag vor dem Wechsel, Prognose in den ersten Tagen einer Laufzeit, Verträge ohne Ende älter als ein Jahr, Folgevertrag mit Beginn an einem Abbuchungstag, Einheit bei Gasverträgen ohne Zählersensor.
+
+### Geändert
+
+- Ein Release entsteht erst nach bestandenen Prüfungen; `hacs.json` verlangt Home Assistant 2026.6.0.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.46.0-beta.3] - 2026-12-17
+
+Übernommen aus dem Original (weskona/tariffy 1.34.0). **Bestehende Verträge laufen ohne jede Änderung weiter**: alle neuen Felder sind freiwillig und leer.
+
+### Hinzugefügt
+
+- **Kontaktdaten je Vertrag:** neue freiwillige Felder **Vertragsnummer** (neben der Kundennummer), **Kundenportal (Link)**, **Kündigungs-E-Mail-Adresse**, **Kündigungs-Postanschrift**, **Telefonnummer des Anbieters** und **Notiz** im ersten Schritt des Vertragsformulars. Sie dienen nur der Dokumentation. Der Portal-Link muss mit `https://` beginnen, die E-Mail-Adresse wird geprüft, jedes Feld hat eine Höchstlänge; leere Felder werden nicht gespeichert. Die Sicherung enthält sie; ein unsicherer Link oder eine ungültige E-Mail-Adresse in einer Sicherungsdatei wird verworfen, der Vertrag selbst wird wiederhergestellt.
+- **Tab Verträge: Block „Kontakt und Nummern“** in den Details eines Vertrags, mit Kundennummer, Vertragsnummer, Zählernummer(n), Marktlokation (MaLo), dem Portal als Link, der Kündigungs-E-Mail (`mailto:`), der Kündigungsadresse, dem Telefon (`tel:`) und der Notiz. Diese persönlichen Angaben bekommen **nur Administratoren**; andere Benutzer erhalten sie nicht, und die Diagnose schwärzt sie.
+- **Kfz-Versicherung:** neue freiwillige Felder **SF-Klasse Haftpflicht**, **Kasko** (keine, Teilkasko, Vollkasko), **SF-Klasse Kasko**, **Selbstbeteiligung Teilkasko** und **Selbstbeteiligung Vollkasko** im Schritt der Kfz-Versicherung, angezeigt in den Details des Vertrags. Nur zur Dokumentation.
+
+### Geändert
+
+- **Kunden- und Zählernummern kommen für Administratoren im Panel an** (bisher für niemanden). Andere Benutzer bekommen sie weiterhin nicht; das Benachrichtigungsziel wird nie gesendet.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.46.0-beta.2] - 2026-12-10
+
+Fehlerbehebungen übernommen aus dem Original (weskona/tariffy 1.33.3 und 1.33.4). **Bestehende Verträge laufen ohne jede Änderung weiter**; die Werte ändern sich nur in den folgenden Fällen.
+
+### Behoben
+
+- **Die alte Laufzeit endet am Tag vor dem Wechsel.** Beim Wechsel zum Folgevertrag kam die alte Laufzeit mit dem eingetragenen Vertragsende (z. B. 31.12.) in die Historie, auch wenn der Folgevertrag früher begann (1.12.); die Laufzeiten überlappten sich. Jetzt endet sie am Tag vor dem Wechsel. Bestehende Einträge der Historie bleiben unverändert.
+- **Die Prognose in den ersten Tagen einer Laufzeit.** Die Hochrechnung teilte den Verbrauch bisher, der bis jetzt reicht, nur durch ganze Tage und überschätzte die Prognose am Anfang einer Laufzeit (und ließ sie im Lauf des Tages steigen). In den ersten 14 Tagen zählt der laufende Tag jetzt anteilig.
+- **Vertrag ohne Ende, älter als ein Jahr:** Hochgerechnet wurde das Mittel seit Vertragsbeginn auf 365 Tage, das konnte weniger sein als der Verbrauch bisher. Mit Zählerstatistik gilt jetzt der **Verbrauch der letzten 365 Tage** (beschriftet „Letzte 365 Tage“), und die Abschlagsempfehlung nennt den Abschlag, der zu einem Jahr passt. Kurz vor Ende des ersten Vertragsjahres spricht das Panel von der nächsten Jahresabrechnung statt von einem Vertragsende.
+- **Folgevertrag, der an einem Abbuchungstag beginnt:** Die Zahlung dieses Tages zählte in der alten Laufzeit und noch einmal als erste Zahlung der neuen. Jetzt zählt sie nur in der neuen.
+- **Gasvertrag ohne Zählersensor:** Der Verbrauch wird in der Einheit aus den Gas-Einstellungen angezeigt statt ohne Einheit.
+
+### Geändert
+
+- **Ein Release entsteht erst nach bestandenen Prüfungen** (HACS-Prüfung, hassfest, Tests, Ruff, Browser-Test). **`hacs.json` verlangt Home Assistant 2026.6.0**, wie es das README schon sagt.
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.46.0-beta.1] - 2026-12-04
+
+### Hinzugefügt
+
+- **Schlussablesung:** In den Vertragsdetails von Strom-, Gas- und Wasserverträgen lässt sich der an den Anbieter gemeldete Zählerstand mit Ablesedatum eintragen (beim Zweitarifzähler beide Register, Vorschlag aus der Zählerstatistik). Tariffy rechnet daraus die voraussichtliche Schlussrechnung: Verbrauch bis zum gemeldeten Stand (je Preisabschnitt mit dessen Arbeitspreis, Gas in kWh), Grundpreis und Abschläge bis zum Vertragsende, Guthaben oder Nachzahlung. Sie ersetzt die Hochrechnung zum Vertragsende.
+- **Gemeldeter Stand als Anfangsstand des Folgevertrags:** Beim Wechsel kommt die Laufzeit mit dem gemeldeten Verbrauch und ihrem Endstand in die Historie, und der Stand wird der „Zählerstand bei Vertragsbeginn“ des Folgevertrags (nur am selben Zähler). Die Vertragsdetails zeigen, woher der Anfangsstand stammt.
+- **Zählerstand am Ende in der Historie:** Eine Laufzeit kann ihren Endstand bekommen; der Verbrauch ergibt sich dann aus End- minus Anfangsstand. Der Endstand der Laufzeit direkt vor dem laufenden Vertrag lässt sich als dessen Anfangsstand übernehmen (für Stände, die erst nach dem Wechsel gemeldet wurden).
+- Neue WebSocket-Befehle `tariffy/schluss_save`, `tariffy/schluss_delete`, `tariffy/schluss_vorschlag`; `tariffy/history_save` mit `startwert`. Neue Panel-Werte `schlussablesung`, `schluss_*`, `startwert`, `startwert_quelle`, `startwert_zu_hoch`, `zaehler_einheit`.
+
+### Geändert
+
+- **Anfangsstand über dem aktuellen Zählerstand** (Zähler getauscht): Statt eines negativen Verbrauchs rechnet Tariffy mit der Statistik weiter und weist im Panel darauf hin.
+- **Verbrauch der letzten Laufzeit mit eingetragenem Anfangsstand:** Beim Wechsel wird er jetzt eingefroren (aktueller Stand minus Anfangsstand); bisher blieb er in diesem Fall leer.
+
+- Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
 ## [1.45.0] - 2026-12-04
 
 Diese Version fasst die Betas `1.45.0-beta.1` bis `1.45.0-beta.4` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; die Sensoren bleiben gleich.

@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import abfall as abfall_mod, abfallkalender, dokumente as dokumente_mod, loan
+from . import abfall as abfall_mod, abfallkalender, dokumente as dokumente_mod, loan, schlussablesung as schluss_mod
 from .objekte import cached as objekte_cache
 from .const import (
     BASIS_FELDER,
@@ -70,7 +70,12 @@ from .const import (
     CONF_JAHRESVERBRAUCH,
     CONF_KUENDIGUNG_BESTAETIGT,
     CONF_KENNZEICHEN,
+    CONF_KASKO,
     CONF_KM_PRO_JAHR,
+    CONF_SB_TEILKASKO,
+    CONF_SB_VOLLKASKO,
+    CONF_SF_HAFTPFLICHT,
+    CONF_SF_KASKO,
     CONF_KM_START,
     CONF_KUNDENNUMMER,
     CONF_MARKTLOKATION,
@@ -471,6 +476,10 @@ async def _get_average_price(
     return None
 
 
+# Die ersten Tage einer Laufzeit, in denen die Hochrechnung den laufenden Tag anteilig mitzaehlt.
+HOCHRECHNUNG_ANFANG_TAGE = 14
+
+
 class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Hält Vertragsdaten aktuell, schaltet Tarife und erinnert an Kündigungen."""
 
@@ -504,6 +513,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Brueche in der Summenreihe der Statistik beim letzten Update (siehe _verbrauch_delta)
         self._statistik_brueche = 0
         self._bruch_gemeldet = False
+        # Anfangsstand groesser als der aktuelle Zaehlerstand (Zaehlertausch): beim letzten Update rechnete die
+        # Statistik statt des Anfangsstands (Hinweis im Panel)
+        self._startwert_zu_hoch = False
         # Vertrag "Abfallgebuehren" mit Behaeltern: Termine, Nachfragen, Zaehler (leerungen.py; sonst None)
         self.leerungen: Any = None
 
@@ -577,11 +589,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return f"{NOTIFY_ID_ABSCHLAG_PREFIX}{self.entry.entry_id}"
 
     # ------------------------------------------------------------- Historie
-    def _historie_eintrag(self, heute: date) -> dict[str, Any]:
+    def _historie_eintrag(self, heute: date, schluss: dict[str, Any] | None = None) -> dict[str, Any]:
         """Die auslaufende Laufzeit als Eintrag der Vertragshistorie.
 
         Nur Werte, die das Panel ohnehin zeigt (keine Kunden- oder
-        Zaehlernummern). Die Summen stammen aus der letzten Berechnung."""
+        Zaehlernummern). Die Summen stammen aus der letzten Berechnung.
+        Mit Schlussablesung zaehlt die Schlussrechnung (Verbrauch bis zum
+        gemeldeten Stand) statt des Stands von heute; `schluss` ist deren
+        Verbrauch, falls die letzte Berechnung fehlt (Wechsel nach einem Start)."""
         alt = self.entry.data
         d = self.data or {}
         kredit = alt.get(CONF_SPARTE) == SPARTE_LOAN
@@ -627,6 +642,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             "verbrauch": _zahl(d.get("verbrauch_bisher")),
             "abgeschlossen": heute.isoformat(),
+            **self._historie_schluss(alt, d, schluss),
             # ohne Zaehler aus dem Jahresverbrauch geschaetzt (Verbrauch, Kosten und Saldo)
             **({"geschaetzt": True} if d.get("verbrauch_geschaetzt") else {}),
             **(
@@ -641,6 +657,37 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 else {}
             ),
         }
+
+    def _historie_schluss(
+        self, alt: Any, d: dict[str, Any], schluss: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """Die Werte der Schlussrechnung fuer den Historien-Eintrag (leer ohne Schlussablesung)."""
+        ablesung = schluss_mod.lesen(dict(alt))
+        if ablesung is None:
+            return {}
+        bonus = _f(alt.get(CONF_BONUS)) or 0.0
+        sofort = _f(alt.get(CONF_SOFORTBONUS)) or 0.0
+        werte: dict[str, Any] = {
+            "zaehlerstand_ende": ablesung["zaehlerstand"],
+            "ablesedatum": ablesung["datum"].isoformat(),
+            "quelle": "ablesung",
+        }
+        if ablesung["zaehlerstand_nt"] is not None:
+            werte["zaehlerstand_ende_nt"] = ablesung["zaehlerstand_nt"]
+        verbrauch = d.get("schluss_verbrauch")
+        if verbrauch is None and schluss:
+            verbrauch = schluss.get("verbrauch")
+        if verbrauch is not None:
+            werte["verbrauch"] = round(verbrauch, 2)
+        kosten = _f(d.get("schluss_kosten"))
+        abschlaege = _f(d.get("schluss_abschlaege"))
+        if kosten is not None:
+            werte["kosten"] = round(kosten - bonus - sofort, 2)
+        if abschlaege is not None:
+            werte["abschlag_gezahlt"] = round(abschlaege, 2)
+        if kosten is not None and abschlaege is not None:
+            werte["saldo"] = round(abschlaege - kosten + bonus, 2)
+        return werte
 
     def _gesamtkosten(
         self,
@@ -743,7 +790,24 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
 
     # -------------------------------------------------------------- Wechsel
-    def _switch_now(self, verbrauch_letzte: float | None = None) -> None:
+    async def _verbrauch_letzte_365_tage(self, sensoren: list[str], heute: date) -> float | None:
+        """Verbrauch der letzten 365 Tage aus der Langzeitstatistik, ueber alle Zaehler summiert. None, wenn fuer
+        einen Zaehler die Statistik fehlt oder nichts gezaehlt wurde (Zaehlertausch)."""
+        stichtag = heute - timedelta(days=365)
+        gesamt = 0.0
+        for sensor in sensoren:
+            teil = await self._verbrauch_bisher_fuer_sensor(
+                sensor, None, stichtag, lambda entity_id, tag: _get_historic_value(self.hass, entity_id, tag)
+            )
+            if teil is None or teil <= 0:
+                return None
+            gesamt += teil
+        return round(gesamt, 1)
+
+    def _switch_now(self, verbrauch_letzte: float | None = None, schluss: dict[str, Any] | None = None) -> None:
+        """Der Folgevertrag wird der Vertrag. `schluss` ist der Verbrauch bis zur Schlussablesung (siehe
+        _schluss_verbrauch): mit ihr gehen der gemeldete Verbrauch in die Historie und der gemeldete Stand als
+        Anfangsstand in den Folgevertrag."""
         nxt = dict(self.entry.options)
         if not nxt:
             return
@@ -751,7 +815,18 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # die Dokumente des endenden Vertrags gehoeren zu seiner Laufzeit: sie gehen mit ihr in die Historie
         bisherige = dokumente_mod.liste(self.entry.data)
         if not self.entry.data.get(CONF_ARCHIVIERT):  # sonst steht die Laufzeit schon drin
-            historie.append(dokumente_mod.in_laufzeit(self._historie_eintrag(dt_util.now().date()), bisherige))
+            eintrag = self._historie_eintrag(dt_util.now().date(), schluss)
+            # Die alte Laufzeit endet am Tag vor dem Wechsel, auch wenn ihr eingetragenes Vertragsende spaeter
+            # liegt (zum Beispiel weil der Folgevertrag frueher beginnt); sonst ueberlappen sich die Laufzeiten
+            # (uebernommen aus weskona/tariffy 1.33.3, #140 dort)
+            neuer_beginn = _parse_date(nxt.get(NEXT_PREFIX + CONF_BEGINN))
+            alt_ende = _parse_date(self.entry.data.get(CONF_ENDE))  # ohne Ende bleibt es beim Wechseltag
+            alt_beginn = _parse_date(eintrag.get("beginn"))
+            if neuer_beginn is not None and alt_ende is not None and alt_ende >= neuer_beginn:
+                gekappt = neuer_beginn - timedelta(days=1)
+                if alt_beginn is None or gekappt >= alt_beginn:
+                    eintrag["ende"] = gekappt.isoformat()
+            historie.append(dokumente_mod.in_laufzeit(eintrag, bisherige))
         elif bisherige:  # nach dem Archivieren noch verknuepft: zum archivierten Eintrag
             for position in range(len(historie) - 1, -1, -1):
                 if historie[position].get("archiviert"):
@@ -818,6 +893,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             new_data[feld] = wert if wert not in (None, "") else self.entry.data.get(feld)
         if new_data.get(CONF_ZAHLWEISE) is None:  # Verbrauchsvertraege haben keine Zahlweise
             new_data.pop(CONF_ZAHLWEISE, None)
+        # der an den Anbieter gemeldete Schlussstand ist der Anfangsstand des Folgevertrags (am selben Zaehler)
+        new_data.update(schluss_mod.startwert_fuer_folgevertrag(dict(self.entry.data), new_data))
         # Verbrauch der letzten Laufzeit einfrieren — inkl. ihrer tatsächlichen
         # Dauer in Monaten, damit empfohlener_abschlag nicht von einem festen
         # 12-Monats-Jahr ausgehen muss.
@@ -826,6 +903,13 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if alte_beginn is not None:
             heute = dt_util.now().date()
             alte_laufzeit_monate = round((heute - alte_beginn).days / 30.44, 2)
+        if schluss and schluss.get("verbrauch") is not None:
+            # gemeldet ist gemeldet: der Verbrauch bis zur Schlussablesung, ueber die Zeit bis zu ihrem Datum
+            verbrauch_letzte = schluss["verbrauch"]
+            if alte_beginn is not None:
+                alte_laufzeit_monate = round(
+                    max(1, (schluss["ablesung"]["datum"] - alte_beginn).days) / 30.44, 2
+                )
         if verbrauch_letzte is not None:
             new_data[CONF_VERBRAUCH_LETZTE_LAUFZEIT] = verbrauch_letzte
             if alte_laufzeit_monate is not None:
@@ -860,7 +944,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_force_switch(self) -> None:
         verbrauch_letzte = await self._verbrauch_letzte_laufzeit_jetzt()
-        self._switch_now(verbrauch_letzte)
+        self._switch_now(verbrauch_letzte, await self._schluss_verbrauch(dict(self.entry.data)))
 
     # ------------------------------------------------------------ Kündigung
     async def async_confirm_kuendigung(self) -> None:
@@ -1226,7 +1310,11 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             aktuell = await self._aktueller_zaehlerstand(sensor_id)
             if aktuell is None:
                 return None
-            return round((aktuell - manueller_start_wert) * await _einheit_faktor(self.hass, sensor_id), 2)
+            if aktuell >= manueller_start_wert:
+                return round((aktuell - manueller_start_wert) * await _einheit_faktor(self.hass, sensor_id), 2)
+            # Zaehler kleiner als der Anfangsstand: der Zaehler wurde getauscht (oder der Sensor zeigt nicht den
+            # Zaehlerstand). Ein negativer Verbrauch ist unmoeglich; die Statistik rechnet weiter.
+            self._startwert_zu_hoch = True
 
         aktuell_sum, aktuell_state = await _get_latest_sum(self.hass, sensor_id)
         live_state = self.hass.states.get(sensor_id)
@@ -1241,6 +1329,73 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return await self._verbrauch_delta(
             sensor_id, beginn, aktuell_sum, offset_sum, aktuell_state, offset_state
         )
+
+    # ------------------------------------------------------- Schlussablesung
+    async def _schluss_register(
+        self,
+        sensor_id: str,
+        stand: float,
+        start_wert: float | None,
+        beginn: date,
+        offset_getter: Callable[[str, date], Any],
+    ) -> tuple[float | None, str | None]:
+        """Verbrauch EINES Registers von Vertragsbeginn bis zum gemeldeten Stand und wie er ermittelt wurde.
+
+        Wie der Anbieter: gemeldeter Stand minus Anfangsstand (der eingetragene oder der rohe Stand der Statistik am
+        Vertragsbeginn). Liegt der gemeldete Stand darunter (Zaehlertausch in der Laufzeit), dann: Verbrauch bis heute
+        minus das, was der Zaehler seit der Ablesung gezaehlt hat."""
+        faktor = await _einheit_faktor(self.hass, sensor_id)
+        start = start_wert
+        if start is None:
+            _sum, start = await offset_getter(sensor_id, beginn)
+        if start is not None and stand >= start:
+            return round((stand - start) * faktor, 2), "anfangsstand"
+        bisher = await self._verbrauch_bisher_fuer_sensor(sensor_id, start_wert, beginn, offset_getter)
+        aktuell = await self._aktueller_zaehlerstand(sensor_id)
+        if bisher is not None and aktuell is not None and aktuell >= stand:
+            return round(max(0.0, bisher - (aktuell - stand) * faktor), 2), "seit_ablesung"
+        return None, None
+
+    async def _schluss_verbrauch(self, data: dict[str, Any]) -> dict[str, Any] | None:
+        """Verbrauch von Vertragsbeginn bis zur Schlussablesung (je Register und zusammen), oder None ohne Ablesung.
+        Haengt nur an den Vertragsdaten, damit auch der Wechsel im ersten Update nach einem Start ihn bekommt."""
+        ablesung = schluss_mod.lesen(data)
+        sensor = data.get(CONF_VERBRAUCH_SENSOR)
+        beginn = _parse_date(data.get(CONF_BEGINN))
+        if ablesung is None or not sensor or beginn is None or data.get(CONF_SPARTE) not in METERED_SPARTEN:
+            return None
+        ht, methode = await self._schluss_register(
+            sensor, ablesung["zaehlerstand"], _f(data.get(CONF_VERBRAUCH_START_WERT)), beginn,
+            self._get_verbrauch_offset,
+        )
+        nt: float | None = None
+        sensor_nt = data.get(CONF_VERBRAUCH_SENSOR_NT) if schluss_mod.zweizaehler(data) else None
+        if sensor_nt and ablesung["zaehlerstand_nt"] is not None:
+            nt, methode_nt = await self._schluss_register(
+                sensor_nt, ablesung["zaehlerstand_nt"], _f(data.get(CONF_VERBRAUCH_START_WERT_NT)), beginn,
+                self._get_verbrauch_offset_nt,
+            )
+            if methode_nt == "seit_ablesung":
+                methode = methode_nt
+            if nt is None:
+                ht = None
+        return {
+            "ablesung": ablesung,
+            "verbrauch_ht": ht if sensor_nt else None,
+            "verbrauch_nt": nt,
+            "verbrauch": round(ht + (nt or 0.0), 2) if ht is not None else None,
+            "methode": methode if ht is not None else None,
+        }
+
+    async def _schluss_stand_statistik(self, sensor_id: str | None, tag: date) -> float | None:
+        """Roher Zaehlerstand am Ende von `tag` laut Statistik (heute: der aktuelle Stand), als Vorschlag und zum
+        Vergleich mit dem gemeldeten Stand."""
+        if not sensor_id:
+            return None
+        if tag >= dt_util.now().date():
+            return await self._aktueller_zaehlerstand(sensor_id)
+        _sum, state = await _get_historic_value(self.hass, sensor_id, tag + timedelta(days=1))
+        return state
 
     async def _monatswerte(
         self, sensoren: list[str], heute: date
@@ -1438,15 +1593,31 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not sensor_id:
             return None
         beginn = _parse_date(self.entry.data.get(CONF_BEGINN))
+        start_wert = _f(self.entry.data.get(CONF_VERBRAUCH_START_WERT))
+        if start_wert is not None:
+            # Eingetragener oder aus der Schlussablesung uebernommener Anfangsstand: wie im Update
+            # "aktueller Zaehlerstand minus Anfangsstand" (bei einem Zaehlertausch die Statistik).
+            if beginn is None:
+                return None
+            ht = await self._verbrauch_bisher_fuer_sensor(
+                sensor_id, start_wert, beginn, self._get_verbrauch_offset
+            )
+            if self.entry.data.get(CONF_SPARTE) != SPARTE_ELECTRICITY_HT_NT:
+                return ht
+            nt = await self._verbrauch_bisher_fuer_sensor(
+                self.entry.data.get(CONF_VERBRAUCH_SENSOR_NT),
+                _f(self.entry.data.get(CONF_VERBRAUCH_START_WERT_NT)),
+                beginn,
+                self._get_verbrauch_offset_nt,
+            )
+            if ht is None and nt is None:
+                return None
+            return round((ht or 0.0) + (nt or 0.0), 2)
         if self._verbrauch_offset is None:
             # Cold start: the switch can fall into the very first refresh after
             # a Home Assistant start, before the contract-start meter value was
-            # cached. Read it now, as the regular update does. A manually
-            # entered start value keeps the previous behaviour (nothing frozen).
-            if (
-                beginn is None
-                or _f(self.entry.data.get(CONF_VERBRAUCH_START_WERT)) is not None
-            ):
+            # cached. Read it now, as the regular update does.
+            if beginn is None:
                 return None
             await self._get_verbrauch_offset(sensor_id, beginn)
             if self._verbrauch_offset is None:
@@ -1493,13 +1664,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         heute = dt_util.now().date()
         self._statistik_brueche = 0
+        self._startwert_zu_hoch = False
 
         nxt = dict(self.entry.options)
         wechsel = _parse_date(nxt.get(NEXT_PREFIX + CONF_BEGINN)) if nxt else None
         if wechsel is not None and wechsel <= heute:
             # Verbrauch der letzten Laufzeit vor dem Wechsel einfrieren
             _vll = await self._verbrauch_letzte_laufzeit_jetzt()
-            self._switch_now(_vll)
+            self._switch_now(_vll, await self._schluss_verbrauch(dict(self.entry.data)))
             nxt = {}
 
         data = dict(self.entry.data)
@@ -1686,8 +1858,14 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 pauschal_segmente = (
                     _abschlag_segmente(preis_segmente, beginn, data) if preis_segmente else None
                 )
+                # Beginnt am Tag einer Abbuchung ein Folgevertrag, gehoert diese Abbuchung schon zu ihm: die laufende
+                # Laufzeit zaehlt nur bis zum Tag davor, sonst stuende sie in beiden Laufzeiten
+                # (uebernommen aus weskona/tariffy 1.33.3)
+                ende_zahlungen = ende
+                if wechsel is not None and wechsel > heute and (ende is None or ende >= wechsel):
+                    ende_zahlungen = wechsel - timedelta(days=1)
                 abschlag_bisher_gezahlt_wert, naechste_zahlung = _abschlag_nach_zahlungen(
-                    abschlag, ZAHLWEISE_MONATE[zahlweise], beginn, ende, heute, data,
+                    abschlag, ZAHLWEISE_MONATE[zahlweise], beginn, ende_zahlungen, heute, data,
                     pauschal_segmente,
                 )
                 if pauschal_segmente:
@@ -1745,11 +1923,17 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "live_zustand": _live.state if _live else "fehlt",
                     "aktueller_zaehlerstand": aktuell,
                 }
-                if aktuell is not None:
+                if aktuell is not None and aktuell >= manueller_start_wert:
                     verbrauch_bisher = round(
                         (aktuell - manueller_start_wert) * await _einheit_faktor(self.hass, verbrauch_sensor), 2
                     )
-            else:
+                elif aktuell is not None:
+                    # Zaehler kleiner als der Anfangsstand: getauscht (oder der Sensor zeigt nicht den
+                    # Zaehlerstand). Statt eines negativen Verbrauchs rechnet die Statistik wie ohne Anfangsstand.
+                    self._startwert_zu_hoch = True
+                    diag["startwert_zu_hoch"] = True
+                    manueller_start_wert = None
+            if manueller_start_wert is None:
                 # Aktuellen kumulierten Wert lesen (reset-sicher über 'sum', s.o.),
                 # PLUS den dazugehoerigen rohen state -- als Absicherung gegen
                 # Anomalien in der 'sum'-Statistik selbst (siehe
@@ -1767,6 +1951,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     aktuell_state = live_val
 
                 diag = {
+                    **diag,
                     "pfad": "statistik",
                     "live_zustand": live_state.state if live_state else "fehlt",
                     "aktuell_sum": aktuell_sum,
@@ -1873,6 +2058,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 wasserpreis_voll = arbeitspreis_gesamt_wasser
                 arbeitspreis_gesamt_wasser = aussen["preis"]
 
+        verbrauch_rollierend = False  # offener Vertrag ueber ein Jahr: Verbrauch der letzten 365 Tage
         if verbrauch_bisher is not None and verbrauch_bisher > 0:
             vergangene_tage = (heute - beginn).days
             if vergangene_tage > 0:
@@ -1880,8 +2066,17 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # nicht auf ein festes Kalenderjahr — ein Vertrag kann
                 # auch mitten im Jahr beginnen/enden.
                 vertrag_gesamttage = (ende - beginn).days if ende is not None else 365
+                # Der Verbrauch reicht bis jetzt. In den ersten Tagen einer Laufzeit zaehlt deshalb der laufende Tag
+                # anteilig mit: nur ganze Tage zu teilen ueberschaetzt die Hochrechnung dort stark und laesst sie im
+                # Lauf des Tages steigen. Danach bleibt es bei ganzen Tagen (uebernommen aus weskona/tariffy 1.33.3).
+                tage_zaehler = float(vergangene_tage)
+                if vergangene_tage <= HOCHRECHNUNG_ANFANG_TAGE:
+                    jetzt_lokal = dt_util.now()
+                    tage_zaehler += (
+                        jetzt_lokal.hour * 3600 + jetzt_lokal.minute * 60 + jetzt_lokal.second
+                    ) / 86400
                 verbrauch_hochgerechnet = round(
-                    verbrauch_bisher / vergangene_tage * vertrag_gesamttage, 1
+                    verbrauch_bisher / tage_zaehler * vertrag_gesamttage, 1
                 )
                 # Strom/Gas: Restverbrauch nach der eingestellten Prognose-Methode (saisonal,
                 # letzte 30 Tage oder Durchschnitt, siehe CONF_PROGNOSE)
@@ -1898,6 +2093,22 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         verbrauch_hochgerechnet = round(
                             verbrauch_bisher + sum(m for _, _, m in prognose_abschnitte), 1
                         )
+                # Ein Vertrag ohne Ende, der laenger als ein Jahr laeuft, hat keine Laufzeit von 365 Tagen ab Beginn
+                # mehr: dann zaehlt der echte Verbrauch der letzten 365 Tage (rollierendes Jahr); ohne Statistik bleibt
+                # es bei der bisherigen Rechnung (uebernommen aus weskona/tariffy 1.33.3, #141 dort)
+                if (
+                    ende is None
+                    and vergangene_tage > 365
+                    and verbrauch_sensor
+                    and sparte in (*ENERGIE_SPARTEN, WASSER_SPARTE)
+                ):
+                    sensoren_jahr = [verbrauch_sensor]
+                    if sparte == SPARTE_ELECTRICITY_HT_NT and data.get(CONF_VERBRAUCH_SENSOR_NT):
+                        sensoren_jahr.append(data[CONF_VERBRAUCH_SENSOR_NT])
+                    jahr = await self._verbrauch_letzte_365_tage(sensoren_jahr, heute)
+                    if jahr is not None:
+                        verbrauch_hochgerechnet = jahr
+                        verbrauch_rollierend = True
                 # Bei Gas: m³ hochgerechnet → kWh
                 if sparte == GAS_SPARTE and brennwert and zustandszahl:
                     verbrauch_kwh_real = round(
@@ -2100,6 +2311,76 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             rest_zahlungen_bonus = None
 
+        # ---- Schlussablesung: der an den Anbieter gemeldete Zaehlerstand ----
+        # Mit ihm rechnet der Anbieter die Schlussrechnung: Verbrauch bis zum gemeldeten Stand (je Abschnitt mit dessen
+        # Arbeitspreis), Grundpreis und Abschlaege bis zum Vertragsende (ohne Ende: bis zum Ablesedatum). Das Ergebnis
+        # ersetzt die Hochrechnung zum Vertragsende (prognose_real), denn es steht jetzt fest.
+        schluss = await self._schluss_verbrauch(data)
+        schluss_kosten: float | None = None
+        schluss_grundkosten: float | None = None
+        schluss_abschlaege: float | None = None
+        schluss_hinweise: list[str] = []
+        schluss_stand_statistik: float | None = None
+        if schluss is not None and beginn is not None:
+            ablesedatum: date = schluss["ablesung"]["datum"]
+            schluss_stand_statistik = await self._schluss_stand_statistik(verbrauch_sensor, ablesedatum)
+            if (
+                schluss_stand_statistik is not None
+                and abs(schluss["ablesung"]["zaehlerstand"] - schluss_stand_statistik)
+                > max(1.0, 0.05 * abs(schluss_stand_statistik))
+            ):
+                schluss_hinweise.append("abweichung")
+            if schluss["verbrauch"] is None:
+                schluss_hinweise.append("unbekannt")
+            elif schluss["methode"] == "seit_ablesung":
+                schluss_hinweise.append("zaehlerwechsel")
+        if schluss is not None and schluss["verbrauch"] is not None and beginn is not None:
+            v_schluss = schluss["verbrauch"]
+            ablesedatum = schluss["ablesung"]["datum"]
+            gas_f = brennwert * zustandszahl if sparte == GAS_SPARTE and brennwert and zustandszahl else 1.0
+            monate_schluss = laufzeit_monate if ende is not None else max(0, (ablesedatum - beginn).days) / _MONAT_TAGE
+            ap_schluss: float | None = None
+            if preis_segmente and sparte in PREISAENDERUNG_SPARTEN:
+                segs = [s for s in preis_segmente if s["von"] <= ablesedatum]
+                if verbrauch_bisher is not None:
+                    # Verbrauch an den Stichtagen wie bei den Kosten bisher; der letzte Wert ist der gemeldete
+                    grenzen_s = await self._verbrauch_grenzen(
+                        segs, beginn, heute, verbrauch_bisher, verbrauch_sensor
+                    )
+                    grenzen_s = [min(g, v_schluss) for g in grenzen_s[: len(segs)]] + [v_schluss]
+                    if len(grenzen_s) == len(segs) + 1:
+                        ap_schluss = _arbeitspreis_kosten(segs, grenzen_s, gas_f)
+                grund_schluss = _integral_monate(preis_segmente, "grundpreis", beginn, 0, monate_schluss) or 0.0
+            else:
+                if sparte == SPARTE_ELECTRICITY_HT_NT and schluss["verbrauch_ht"] is not None:
+                    if arbeitspreis_ht is not None and (schluss["verbrauch_nt"] is None or arbeitspreis_nt is not None):
+                        ap_schluss = schluss["verbrauch_ht"] * arbeitspreis_ht + (schluss["verbrauch_nt"] or 0.0) * (
+                            arbeitspreis_nt or 0.0
+                        )
+                else:
+                    _ap_s = (
+                        arbeitspreis_gesamt_wasser
+                        if sparte == WASSER_SPARTE and arbeitspreis_gesamt_wasser is not None
+                        else arbeitspreis
+                    )
+                    if _ap_s is not None:
+                        ap_schluss = v_schluss * gas_f * _ap_s
+                grund_schluss = ((grundpreis or 0) + niederschlag_monat) * monate_schluss
+            if ap_schluss is not None:
+                schluss_kosten = round(ap_schluss + grund_schluss, 2)
+                schluss_grundkosten = round(grund_schluss, 2)
+            if abschlag is not None:
+                if rest_zahlungen_bonus is not None or (preis_segmente and sparte in PREISAENDERUNG_SPARTEN):
+                    # gebuchte Monatsraten bzw. Abschlaege je Abschnitt: oben schon ueber die Laufzeit summiert
+                    schluss_abschlaege = abschlagssumme
+                else:
+                    schluss_abschlaege = round(_abschlag_bisher_gezahlt(abschlag, monate_schluss, beginn, data), 2)
+            if schluss_kosten is not None:
+                geschaetzt_gesamt = schluss_kosten
+                prognose_real = (
+                    round(schluss_abschlaege - schluss_kosten, 2) if schluss_abschlaege is not None else None
+                )
+
         # ---- Neukundenbonus: wird mit der Jahresrechnung verrechnet ----
         # Er verbessert das Ergebnis zum Vertragsende (Prognose) und senkt den Abschlag, der fuer
         # die Restlaufzeit noetig ist. Den Saldo heute aendert er nicht: gutgeschrieben wird er
@@ -2132,6 +2413,19 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             abschlag_kurz_vor_ende = rest_spaet < ABSCHLAG_SPAET_MONATE
             abschlag_naechste_laufzeit = _abschlag_naechste_laufzeit(geschaetzt_gesamt, laufzeit_monate)
+        # Vertrag ohne Ende, das erste Jahr ist vorbei: keine Restlaufzeit mehr, auf die sich der Abschlag verteilen
+        # liesse, der Vertrag laeuft aber weiter. Empfohlen wird dann der Abschlag, der zu den Kosten eines Jahres
+        # passt (rollierendes Jahr; uebernommen aus weskona/tariffy 1.33.4, #141 dort)
+        if (
+            abschlag_anpassung_empfohlen is None
+            and _f(data.get(CONF_ABSCHLAG)) is not None
+            and ende is None
+            and beginn is not None
+            and laufzeit_monate
+            and (heute - beginn).days / _MONAT_TAGE >= laufzeit_monate
+        ):
+            abschlag_naechste_laufzeit = _abschlag_naechste_laufzeit(geschaetzt_gesamt, laufzeit_monate)
+            abschlag_anpassung_empfohlen = abschlag_naechste_laufzeit
 
         # Tag/Nacht-Tarif (Economy 7 / TOU)
         arbeitspreis_nacht = _f(data.get(CONF_ARBEITSPREIS_NACHT))
@@ -2344,6 +2638,11 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_KENNZEICHEN: data.get(CONF_KENNZEICHEN),
             CONF_KM_START: _f(data.get(CONF_KM_START)),
             CONF_KM_PRO_JAHR: _f(data.get(CONF_KM_PRO_JAHR)),
+            CONF_SF_HAFTPFLICHT: data.get(CONF_SF_HAFTPFLICHT) or None,
+            CONF_KASKO: data.get(CONF_KASKO) or None,
+            CONF_SF_KASKO: data.get(CONF_SF_KASKO) or None,
+            CONF_SB_TEILKASKO: _f(data.get(CONF_SB_TEILKASKO)),
+            CONF_SB_VOLLKASKO: _f(data.get(CONF_SB_VOLLKASKO)),
             CONF_MARKTLOKATION: data.get(CONF_MARKTLOKATION),
             CONF_PREISGARANTIE: _parse_date(data.get(CONF_PREISGARANTIE)),
             CONF_BONUS: _f(data.get(CONF_BONUS)),
@@ -2399,6 +2698,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "abschlag_anpassung_empfohlen": abschlag_anpassung_empfohlen,
             "abschlag_kurz_vor_ende": abschlag_kurz_vor_ende,
             "abschlag_naechste_laufzeit": abschlag_naechste_laufzeit,
+            # offener Vertrag ueber ein Jahr: "hochgerechnet" ist der Verbrauch der letzten 365 Tage
+            "verbrauch_rollierend": verbrauch_rollierend,
             "kosten_bisher": kosten_bisher,
             # Statistik im Panel: Kosten bis Vertragsende (Hochrechnung, ohne Bonus) und der Grundpreis-Anteil daran
             "kosten_prognose_gesamt": round(geschaetzt_gesamt, 2) if geschaetzt_gesamt is not None else None,
@@ -2411,6 +2712,31 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "einmal_summe": einmal_gesamt,
             "verbrauch_letzte_laufzeit": verbrauch_letzte_laufzeit,
             "verbrauch_letzte_laufzeit_monate": verbrauch_letzte_laufzeit_monate,
+            # Schlussablesung (der an den Anbieter gemeldete Stand) und die Schlussrechnung, die daraus folgt
+            "schlussablesung": schluss_mod.anzeige(schluss["ablesung"] if schluss else None),
+            "schlussablesung_moeglich": schluss_mod.moeglich(data),
+            "schluss_verbrauch": schluss["verbrauch"] if schluss else None,
+            "schluss_verbrauch_ht": schluss["verbrauch_ht"] if schluss else None,
+            "schluss_verbrauch_nt": schluss["verbrauch_nt"] if schluss else None,
+            "schluss_methode": schluss["methode"] if schluss else None,
+            "schluss_kosten": schluss_kosten,
+            "schluss_grundkosten": schluss_grundkosten,
+            "schluss_abschlaege": schluss_abschlaege,
+            # wie der Saldo der Jahresrechnung: mit dem Neukundenbonus
+            "schluss_saldo": (
+                round(schluss_abschlaege - schluss_kosten + neukundenbonus, 2)
+                if schluss_kosten is not None and schluss_abschlaege is not None
+                else None
+            ),
+            "schluss_hinweise": schluss_hinweise,
+            "schluss_stand_statistik": (
+                round(schluss_stand_statistik, 3) if schluss_stand_statistik is not None else None
+            ),
+            # Anfangsstand der Laufzeit (eingetragen oder aus der Schlussablesung des Vorgaengers uebernommen)
+            "startwert": _f(data.get(CONF_VERBRAUCH_START_WERT)),
+            "startwert_nt": _f(data.get(CONF_VERBRAUCH_START_WERT_NT)),
+            "startwert_quelle": schluss_mod.startwert_quelle(data),
+            "startwert_zu_hoch": self._startwert_zu_hoch,
             "empfohlener_abschlag": empfohlener_abschlag,
             "erinnerung_datum": erinnerung_datum,
             "erinnerung_aktiv": aktiv,

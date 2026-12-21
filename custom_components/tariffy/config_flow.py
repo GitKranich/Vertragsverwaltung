@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .backup import BackupError, sanitize_contract
 from .objekte import async_get as objekte_get, cached as objekte_cache
+from .kontakt import kontakt_bereinigen, kontakt_fehler
 from .const import (
     CONF_ABSCHLAG,
     CONF_EFFEKTIVZINS,
@@ -67,10 +68,21 @@ from .const import (
     CONF_ARCHIVIERT,
     CONF_GRUNDPREIS,
     CONF_JAHRESVERBRAUCH,
+    CONF_KASKO,
     CONF_KENNZEICHEN,
     CONF_KM_PRO_JAHR,
     CONF_KM_START,
+    CONF_SB_TEILKASKO,
+    CONF_SB_VOLLKASKO,
+    CONF_SF_HAFTPFLICHT,
+    CONF_SF_KASKO,
+    CONF_KUENDIGUNG_EMAIL,
+    CONF_KUENDIGUNG_POST,
     CONF_KUNDENNUMMER,
+    CONF_NOTIZ,
+    CONF_PORTAL_URL,
+    CONF_TELEFON,
+    CONF_VERTRAGSNUMMER,
     CONF_MARKTLOKATION,
     CONF_NOTIFY_TARGET,
     CONF_OBJEKT,
@@ -109,6 +121,8 @@ from .const import (
     MAX_TIERS,
     CONF_VERBRAUCH_SENSOR,
     CONF_VERBRAUCH_START_WERT,
+    CONF_SCHLUSSABLESUNG,
+    CONF_STARTWERT_QUELLE,
     CONF_WASSER_EINHEIT,
     DOMAIN,
     ENERGIE_SPARTEN,
@@ -126,6 +140,7 @@ from .const import (
     WASSER_SPARTE,
     SPARTE_ELECTRICITY_HT_NT,
     HAUSKOSTENARTEN,
+    KASKO_ARTEN,
     SPARTE_HAUSKOSTEN,
     SPARTE_INSURANCE,
     CONF_ARBEITSPREIS_NT,
@@ -261,6 +276,10 @@ _INTERNER_ZUSTAND = (
     CONF_BEHAELTER,
     # ohne Auswahlfeld (nur ein Objekt) bleibt der Vertrag in seinem Objekt
     CONF_OBJEKT,
+    # im Panel eingetragene Schlussablesung und die Herkunft eines uebernommenen Anfangsstands (die Anzeige prueft,
+    # ob der Anfangsstand noch der uebernommene ist)
+    CONF_SCHLUSSABLESUNG,
+    CONF_STARTWERT_QUELLE,
 )
 
 
@@ -501,6 +520,7 @@ def _common_schema(
     else:
         fields[vol.Required(CONF_ANBIETER)] = selector.TextSelector()
     fields[_opt(CONF_KUNDENNUMMER, d.get(CONF_KUNDENNUMMER))] = selector.TextSelector()
+    fields[_opt(CONF_VERTRAGSNUMMER, d.get(CONF_VERTRAGSNUMMER))] = selector.TextSelector()
     fields[_opt(CONF_TARIF, d.get(CONF_TARIF))] = selector.TextSelector()
     fields[_opt(CONF_BEGINN, d.get(CONF_BEGINN))] = selector.DateSelector()
     fields[_opt(CONF_ENDE, d.get(CONF_ENDE))] = selector.DateSelector()
@@ -515,6 +535,22 @@ def _common_schema(
     if notify_options:
         fields[_opt(CONF_NOTIFY_TARGET, d.get(CONF_NOTIFY_TARGET))] = _select(notify_options, custom=True)
     fields[_opt(CONF_ICON, d.get(CONF_ICON))] = selector.IconSelector()
+    # Kontaktdaten des Anbieters (freiwillig, nur zur Dokumentation; aus weskona/tariffy 1.34.0)
+    fields[_opt(CONF_PORTAL_URL, d.get(CONF_PORTAL_URL))] = selector.TextSelector(
+        selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+    )
+    fields[_opt(CONF_KUENDIGUNG_EMAIL, d.get(CONF_KUENDIGUNG_EMAIL))] = selector.TextSelector(
+        selector.TextSelectorConfig(type=selector.TextSelectorType.EMAIL)
+    )
+    fields[_opt(CONF_KUENDIGUNG_POST, d.get(CONF_KUENDIGUNG_POST))] = selector.TextSelector(
+        selector.TextSelectorConfig(multiline=True)
+    )
+    fields[_opt(CONF_TELEFON, d.get(CONF_TELEFON))] = selector.TextSelector(
+        selector.TextSelectorConfig(type=selector.TextSelectorType.TEL)
+    )
+    fields[_opt(CONF_NOTIZ, d.get(CONF_NOTIZ))] = selector.TextSelector(
+        selector.TextSelectorConfig(multiline=True)
+    )
     return vol.Schema(fields)
 
 
@@ -725,11 +761,16 @@ def _hauskostenart_schema(d: dict[str, Any]) -> vol.Schema:
 
 
 def _kfz_schema(d: dict[str, Any]) -> vol.Schema:
-    """Schritt nur fuer eine Kfz-Versicherung: Kennzeichen, Kilometerstand bei Vertragsbeginn und
-    Kilometer pro Jahr. Alles optional und nur zur Dokumentation."""
+    """Schritt nur fuer eine Kfz-Versicherung: Kennzeichen, Kilometerstand bei Vertragsbeginn, Kilometer pro Jahr,
+    Schadenfreiheitsklassen, Kasko und Selbstbeteiligung. Alles optional und nur zur Dokumentation."""
     km = selector.NumberSelector(
         selector.NumberSelectorConfig(
             min=0, step=1, mode=selector.NumberSelectorMode.BOX, unit_of_measurement="km"
+        )
+    )
+    euro = selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=0, step=1, mode=selector.NumberSelectorMode.BOX, unit_of_measurement="€"
         )
     )
     return vol.Schema(
@@ -737,6 +778,11 @@ def _kfz_schema(d: dict[str, Any]) -> vol.Schema:
             _opt(CONF_KENNZEICHEN, d.get(CONF_KENNZEICHEN)): selector.TextSelector(),
             _opt(CONF_KM_START, d.get(CONF_KM_START)): km,
             _opt(CONF_KM_PRO_JAHR, d.get(CONF_KM_PRO_JAHR)): km,
+            _opt(CONF_SF_HAFTPFLICHT, d.get(CONF_SF_HAFTPFLICHT)): selector.TextSelector(),
+            _opt(CONF_KASKO, d.get(CONF_KASKO)): _select(KASKO_ARTEN, translation_key=CONF_KASKO),
+            _opt(CONF_SF_KASKO, d.get(CONF_SF_KASKO)): selector.TextSelector(),
+            _opt(CONF_SB_TEILKASKO, d.get(CONF_SB_TEILKASKO)): euro,
+            _opt(CONF_SB_VOLLKASKO, d.get(CONF_SB_VOLLKASKO)): euro,
         }
     )
 
@@ -962,8 +1008,9 @@ class TariffyConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         objekte = await objekte_get(self.hass)
-        if user_input is not None:
-            self._data = dict(user_input)
+        errors = kontakt_fehler(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
+            self._data = kontakt_bereinigen(user_input)
             self._entry_title = self._data.pop("name", "")
             self._data[CONF_OBJEKT] = objekte.gueltig(self._data.get(CONF_OBJEKT) or objekte.vorauswahl)
             if user_input[CONF_SPARTE] == GAS_SPARTE:
@@ -982,7 +1029,9 @@ class TariffyConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_kredit()
             return await self.async_step_pauschal()
         return self.async_show_form(
-            step_id="user", data_schema=_common_schema(self.hass, {}, mit_name=True)
+            step_id="user",
+            data_schema=_common_schema(self.hass, dict(user_input or {}), mit_name=True),
+            errors=errors,
         )
 
     async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
@@ -1103,8 +1152,9 @@ class TariffyConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
         objekte = await objekte_get(self.hass)
-        if user_input is not None:
-            self._data = dict(user_input)
+        errors = kontakt_fehler(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
+            self._data = kontakt_bereinigen(user_input)
             if CONF_OBJEKT in self._data:
                 self._data[CONF_OBJEKT] = objekte.gueltig(self._data[CONF_OBJEKT])
             # der Name ist der Titel des Vertrags, kein Vertragsdatum; leer = bleibt wie er ist
@@ -1126,7 +1176,10 @@ class TariffyConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_reconfigure_pauschal()
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_common_schema(self.hass, dict(entry.data), mit_name=True, name=entry.title),
+            data_schema=_common_schema(
+                self.hass, dict(user_input or entry.data), mit_name=True, name=entry.title
+            ),
+            errors=errors,
         )
 
     async def async_step_reconfigure_energie(

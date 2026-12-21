@@ -29,6 +29,13 @@ CONF_JAHRESVERBRAUCH = "jahresverbrauch"
 CONF_GAS_EINHEIT = "gas_einheit"
 CONF_ZAEHLERNUMMER = "zaehlernummer"
 CONF_MARKTLOKATION = "marktlokation"
+# Kontaktdaten und Unterlagen (alle Sparten, freiwillig, nur zur Dokumentation; siehe kontakt.py)
+CONF_VERTRAGSNUMMER = "vertragsnummer"
+CONF_PORTAL_URL = "portal_url"
+CONF_KUENDIGUNG_EMAIL = "kuendigung_email"
+CONF_KUENDIGUNG_POST = "kuendigung_post"
+CONF_TELEFON = "telefon"
+CONF_NOTIZ = "notiz"
 CONF_PREISGARANTIE = "preisgarantie"
 # Neukundenbonus: wird mit der Jahresrechnung verrechnet (Prognose zum Vertragsende und
 # Abschlag-Empfehlung). Sofortbonus: schon ausgezahlt, senkt nur die Gesamtkosten.
@@ -143,6 +150,15 @@ CONF_VERSICHERUNGSART = "versicherungsart"
 CONF_KENNZEICHEN = "kennzeichen"
 CONF_KM_START = "km_start"
 CONF_KM_PRO_JAHR = "km_pro_jahr"
+# Kfz-Versicherung: Schadenfreiheitsklassen, Kasko und Selbstbeteiligung, nur zur Dokumentation
+# (uebernommen aus weskona/tariffy 1.34.0, Issue 189 dort)
+CONF_SF_HAFTPFLICHT = "sf_haftpflicht"
+CONF_SF_KASKO = "sf_kasko"
+CONF_KASKO = "kasko"
+CONF_SB_TEILKASKO = "sb_teilkasko"
+CONF_SB_VOLLKASKO = "sb_vollkasko"
+KASKO_ARTEN = ["none", "partial", "full"]
+KFZ_FELDER = (CONF_SF_HAFTPFLICHT, CONF_KASKO, CONF_SF_KASKO, CONF_SB_TEILKASKO, CONF_SB_VOLLKASKO)
 VERSICHERUNGSART_KFZ = "car"
 VERSICHERUNGSARTEN = [
     VERSICHERUNGSART_KFZ,
@@ -270,6 +286,12 @@ CONF_ABSCHLAG_VORHERIGER_WERT = "_abschlag_vorheriger_wert"
 # Zaehlers den Stichtag nicht abdeckt. Die Vertragsdaten (arbeitspreis, grundpreis, abschlag)
 # bleiben die Werte ab Vertragsbeginn; die Sensoren zeigen den jeweils gueltigen Wert.
 CONF_PREISAENDERUNGEN = "_preisaenderungen"
+# Zuletzt an den Anbieter gemeldeter Zaehlerstand der laufenden Laufzeit (interner Schluessel, Verbrauchsvertraege):
+# {datum, zaehlerstand, zaehlerstand_nt}. Damit rechnet der Anbieter die Schlussrechnung; beim Wechsel wird er der
+# Anfangsstand (CONF_VERBRAUCH_START_WERT) des Folgevertrags. Siehe schlussablesung.py.
+CONF_SCHLUSSABLESUNG = "_schlussablesung"
+# Herkunft eines uebernommenen Anfangsstands: {art: "schlussablesung", datum, wert, wert_nt}
+CONF_STARTWERT_QUELLE = "_startwert_quelle"
 PREISAENDERUNGEN_MAX = 50
 PREISAENDERUNG_SPARTEN = ("electricity", "gas")
 # Pauschalvertraege mit Beitrags-/Preiserhoehung im laufenden Vertrag: neuer Betrag pro Zahlung ab

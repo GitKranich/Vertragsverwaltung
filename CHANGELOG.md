@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-21
+
+This release brings together the betas `1.46.0-beta.1` to `1.46.0-beta.3`. **Existing contracts keep working without any change**; all new fields are optional and empty.
+
+### Added
+
+- **Final meter reading** for electricity, gas and water contracts: the reading reported to the provider gives the expected final bill and becomes the start reading of the next contract (same meter); a term in the history can get its end reading.
+- **Contact data for every contract** (taken over from weskona/tariffy 1.34.0): contract number, customer portal, cancellation e-mail and postal address, provider phone and note, shown in the block "Contact and numbers" for administrators only.
+- **Car insurance:** no-claims classes, comprehensive cover and excesses (documentation only).
+
+### Fixed
+
+- Fixes taken over from weskona/tariffy 1.33.3 and 1.33.4: the old term ends the day before the switch, the forecast in the first days of a term, contracts without an end older than a year, a next contract starting on a debit day, the unit of gas contracts without a meter sensor.
+
+### Changed
+
+- A release is only created after its checks passed; `hacs.json` requires Home Assistant 2026.6.0.
+- After the update reload the browser page once (Ctrl+F5).
+
+## [1.46.0-beta.3] - 2026-12-17
+
+Taken over from the original (weskona/tariffy 1.34.0). **Existing contracts keep working without any change**: all new fields are optional and empty.
+
+### Added
+
+- **Contact data for every contract:** new optional fields **Contract number** (next to the customer number), **Customer portal (link)**, **Cancellation e-mail address**, **Cancellation postal address**, **Provider phone number** and **Note** in the first step of the contract form. They are for documentation only. The portal link must start with `https://`, the e-mail address is checked, every field has a length limit; empty fields are not stored. A backup keeps them; an unsafe link or an invalid e-mail address in a backup file is dropped, the contract itself is restored.
+- **Contracts tab: block "Contact and numbers"** in the details of a contract, with customer number, contract number, meter number(s), market location (MaLo), the portal as a link, the cancellation e-mail (`mailto:`), the cancellation address, the phone (`tel:`) and the note. These personal details are sent to **administrators only**; other users do not get them, and the diagnostics redact them.
+- **Car insurance:** new optional fields **No-claims class, liability**, **Comprehensive cover** (none, partial, fully comprehensive), **No-claims class, Kasko**, **Excess, partial cover** and **Excess, fully comprehensive** in the step of the car insurance, shown in the details of the contract. Documentation only.
+
+### Changed
+
+- **Customer and meter numbers reach the panel for administrators** (before: for nobody). Other users still do not get them; the notification target is never sent.
+- After the update reload the browser page once (Ctrl+F5).
+
+## [1.46.0-beta.2] - 2026-12-10
+
+Fixes taken over from the original (weskona/tariffy 1.33.3 and 1.33.4). **Existing contracts keep working without any change**; the values change only in the cases below.
+
+### Fixed
+
+- **The old term ends the day before the switch.** At a switch to the next contract the old term went into the history with the end that was entered (for example 31 Dec) even when the next contract started earlier (1 Dec), so the terms overlapped. It now ends the day before the switch. Existing history entries are not changed.
+- **The forecast in the first days of a term.** The projection divided the consumption so far, which reaches up to now, by whole days only and overestimated the forecast at the start of a term (and let it rise during the day). In the first 14 days the running day now counts in part.
+- **Contract without an end, older than a year:** the projection was the mean since the start on 365 days and could be less than the consumption so far. With meter statistics it is now the **consumption of the last 365 days** (labelled "Last 365 days"), and the instalment advice recommends the instalment that fits one year. Shortly before the end of the first contract year the panel speaks of the next annual bill instead of a contract end.
+- **Next contract that starts on a debit day:** the payment of that day counted in the old term and again as the first payment of the new one. It now counts only in the new term.
+- **Gas contract without a meter sensor:** the consumption is shown in the unit chosen in the gas settings instead of without a unit.
+
+### Changed
+
+- **A release is only created after its checks passed** (HACS action, hassfest, tests, ruff, browser test). **Minimum Home Assistant version in `hacs.json` is 2026.6.0**, as the README already says.
+- After the update reload the browser page once (Ctrl+F5).
+
+## [1.46.0-beta.1] - 2026-12-04
+
+### Added
+
+- **Final meter reading:** in the contract details of electricity, gas and water contracts you can enter the meter reading reported to the provider with its reading date (both registers for a dual-rate meter, suggestion from the meter statistics). Tariffy works out the expected final bill from it: consumption up to the reported reading (per price period with its unit price, gas in kWh), base price and instalments up to the end of the contract, refund or back payment. It replaces the forecast to the end of the contract.
+- **Reported reading as start reading of the next contract:** at the switch the term goes into the history with the reported consumption and its end reading, and the reading becomes the "meter reading at contract start" of the next contract (same meter only). The contract details show where the start reading comes from.
+- **End reading in the history:** a term can get its end reading; its consumption is then end reading minus start reading. The end reading of the term right before the running contract can be taken over as its start reading (for readings reported after the switch).
+- New WebSocket commands `tariffy/schluss_save`, `tariffy/schluss_delete`, `tariffy/schluss_vorschlag`; `tariffy/history_save` takes `startwert`. New panel values `schlussablesung`, `schluss_*`, `startwert`, `startwert_quelle`, `startwert_zu_hoch`, `zaehler_einheit`.
+
+### Changed
+
+- **Start reading above the current meter reading** (meter replaced): instead of a negative consumption Tariffy keeps calculating from the statistics and says so in the panel.
+- **Consumption of the last term with an entered start reading:** it is now frozen at the switch (current reading minus start reading); before, it stayed empty in this case.
+
+- Reload the browser page once after the update (Ctrl+F5).
+
 ## [1.45.0] - 2026-12-04
 
 This release brings together the betas `1.45.0-beta.1` to `1.45.0-beta.4`. **Existing contracts keep working without any change**; the sensors stay the same.

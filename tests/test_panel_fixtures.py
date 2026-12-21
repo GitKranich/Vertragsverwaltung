@@ -59,7 +59,7 @@ CONTRACTS = [
                     "sparte": "electricity", "anbieter": "Stadtwerke Nord", "tarif": "Öko Fix 12",
                     "beginn": "2025-01-01", "ende": "2025-12-31", "arbeitspreis": 0.2977,
                     "grundpreis": 11.51, "abschlag": 85.0, "kosten": 1166.2, "abschlag_gezahlt": 1020.0,
-                    "saldo": -146.2, "verbrauch": 3340.0, "abgeschlossen": "2026-01-01",
+                    "saldo": -146.2, "verbrauch": 3340.0, "abgeschlossen": "2026-01-01", "zaehlerstand_ende": 1000.0,
                     "dokumente": [
                         {"paperless_entry": "01PAPERLESS", "id": 1102, "titel": "Stadtwerke Nord Jahresabrechnung 2025",
                          "erstellt": "2026-01-20", "bezeichnung": "Jahresabrechnung"},
@@ -78,6 +78,8 @@ CONTRACTS = [
             "beginn": "2025-09-01", "ende": "2026-08-31", "erinnerung_monate": "0",
             "gas_einheit": "m³", "brennwert": "11.2", "zustandszahl": "0.95",
             "verbrauch_sensor": "sensor.gas_heizung",
+            # dem Anbieter zum Vertragsende gemeldeter Stand: Schlussrechnung im Panel
+            "_schlussablesung": {"datum": "2026-07-10", "zaehlerstand": 1790.0},
         },
         {"sensor.gas_heizung": ((1800.0, 1800.0), (1000.0, 1000.0), "m³")},
         {},

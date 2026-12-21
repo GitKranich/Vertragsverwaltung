@@ -528,4 +528,186 @@ export default ({ h, icon, isNum, I18N }) => class {
         class: "btn", type: "button", onclick: () => this._openAussen(c, null),
       }, icon("plus"), this._t("aussenAdd"))) : null);
   }
+
+  /* ----- final reading: the meter reading reported to the provider. The provider bills the term with it, and it is
+   * the start reading of the next contract (also shown here once it has been taken over). ----- */
+  _schlussSection(c) {
+    const a = c.schlussablesung;
+    const quelle = c.startwert_quelle;
+    const can = this._isAdmin && c.schlussablesung_moeglich;
+    if (!a && !can && !quelle && !c.startwert_zu_hoch) return null;
+    const unit = c.zaehler_einheit || this._unit(c) || "";
+    const digits = (v) => (Number.isInteger(v) ? 0 : 3);
+    const stand = (...values) => `${values.filter(isNum).map((v) => this._num(v, digits(v))).join(" / ")} ${unit}`.trim();
+    const money = (v) => (isNum(v) ? this._money(v, c.currency, { digits: 2 }) : "–");
+    const line = (label, value, cls) => h("div", { class: "row" },
+      h("span", { text: label }), h("span", { class: cls || null, text: value }));
+    const rows = [];
+    if (isNum(c.startwert)) {
+      rows.push(h("div", { class: "row" },
+        h("span", {}, this._t("schlussStart"), h("span", { class: "t2",
+          text: quelle ? this._t("schlussStartFrom", { d: this._date(quelle.datum) }) : this._t("schlussStartOwn") })),
+        h("span", { text: stand(c.startwert, c.startwert_nt) })));
+    }
+    if (c.startwert_zu_hoch) rows.push(h("p", { class: "hint red-t", text: this._t("schlussStartTooHigh") }));
+    if (a) {
+      rows.push(h("div", { class: "row once-row" },
+        h("span", {}, this._t("schlussReported"), h("span", { class: "t2", text: this._date(a.datum) })),
+        h("span", { text: stand(a.zaehlerstand, a.zaehlerstand_nt) }),
+        can ? h("button", {
+          class: "icon-btn", type: "button", title: this._t("schlussEdit"), "aria-label": this._t("schlussEdit"),
+          onclick: () => this._openSchluss(c),
+        }, icon("edit")) : null));
+      rows.push(line(this._t("schlussUsage"), isNum(c.schluss_verbrauch)
+        ? `${this._num(c.schluss_verbrauch, Number.isInteger(c.schluss_verbrauch) ? 0 : 2)} ${this._unit(c)}` : "–"));
+      rows.push(line(this._t("schlussCost"), money(c.schluss_kosten)));
+      if (isNum(c.schluss_grundkosten)) rows.push(line(this._t("schlussBaseShare"), money(c.schluss_grundkosten)));
+      rows.push(line(this._t("schlussPaid"), money(c.schluss_abschlaege)));
+      if (isNum(c.schluss_saldo)) {
+        rows.push(line(this._t(c.schluss_saldo >= 0 ? "schlussRefund" : "schlussBackPay"),
+          this._money(Math.abs(c.schluss_saldo), c.currency, { digits: 2 }), c.schluss_saldo >= 0 ? "green-t" : "red-t"));
+      }
+      for (const key of c.schluss_hinweise || []) {
+        const text = { abweichung: "schlussHintDiff", zaehlerwechsel: "schlussHintSwap", unbekannt: "schlussHintUnknown" }[key];
+        if (text) rows.push(h("p", { class: "hint", text: this._t(text, { v: stand(c.schluss_stand_statistik), d: this._date(a.datum) }) }));
+      }
+      rows.push(h("p", { class: "hint", text: this._t("schlussNextStart") }));
+    } else if (can) {
+      rows.push(h("p", { class: "hint", text: this._t("schlussIntro") }));
+    }
+    return h("div", { class: "sec" }, h("h4", { text: this._t("secSchluss") }), rows,
+      can && !a ? h("div", { class: "once-add" }, h("button", {
+        class: `btn${this._schlussDue(c) ? " blue" : ""}`, type: "button", onclick: () => this._openSchluss(c),
+      }, icon("meter"), this._t("schlussAdd"))) : null);
+  }
+
+  /* the end is near (eight weeks), a next contract is planned or the cancellation is confirmed: time to report */
+  _schlussDue(c) {
+    if (c.wechsel || c.erinnerung_bestaetigt) return true;
+    if (!c.ende) return false;
+    return (new Date(`${c.ende}T00:00:00`) - this._today()) / 86400000 <= 56;
+  }
+
+  _openSchluss(c) {
+    this._closeFlow();
+    const a = c.schlussablesung;
+    const htnt = c.sparte === "electricity_ht_nt";
+    const unit = c.zaehler_einheit || this._unit(c);
+    const t = this._today();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const spec = (name, kind, label, extra = {}) => ({
+      name, kind, label, required: false, min: null, domains: [], custom: false, options: [], initial: "", ...extra,
+    });
+    const str = (v) => (isNum(v) ? String(v) : "");
+    const label = (key) => `${this._t(key)}${unit ? ` (${unit})` : ""}`;
+    this._dlg = {
+      mode: "schluss", stage: "form", id: c.entry_id, name: c.title, exists: Boolean(a), flowId: null,
+      localize: () => "", asking: null, note: null,
+      fields: [
+        spec("datum", "date", this._t("schlussDate"), { required: true }),
+        spec("zaehlerstand", "number", label(htnt ? "schlussStandHigh" : "schlussStand"), { required: true, min: 0 }),
+        ...(htnt ? [spec("zaehlerstand_nt", "number", label("schlussStandLow"), { required: true, min: 0 })] : []),
+      ],
+      values: {
+        // Vorschlag: das Vertragsende, wenn es schon vorbei ist, sonst heute
+        datum: a ? a.datum : (c.ende && c.ende < today ? c.ende : today),
+        zaehlerstand: a ? str(a.zaehlerstand) : "",
+        zaehlerstand_nt: a ? str(a.zaehlerstand_nt) : "",
+      },
+      fieldErrors: {}, message: null,
+    };
+    this._renderSchlussDialog();
+  }
+
+  /* fills the reading of the chosen day from the statistics of the meter (today: the current reading) */
+  async _schlussSuggest() {
+    const dlg = this._dlg;
+    const datum = String(dlg.values.datum || "").trim();
+    if (!datum) return;
+    dlg.note = null;
+    let r = null;
+    try {
+      r = await this._hass.callWS({ type: "tariffy/schluss_vorschlag", entry_id: dlg.id, datum });
+    } catch (_err) { /* no suggestion */ }
+    if (this._dlg !== dlg) return;
+    if (r && isNum(r.zaehlerstand)) {
+      dlg.values.zaehlerstand = String(Math.round(r.zaehlerstand * 1000) / 1000);
+      if (isNum(r.zaehlerstand_nt)) dlg.values.zaehlerstand_nt = String(Math.round(r.zaehlerstand_nt * 1000) / 1000);
+      dlg.note = this._t("schlussSuggestDone");
+    } else {
+      dlg.note = this._t("schlussSuggestNone");
+    }
+    this._renderSchlussDialog();
+  }
+
+  async _saveSchluss() {
+    const dlg = this._dlg;
+    const { values, errors } = this._collectFlow(dlg);
+    dlg.fieldErrors = errors;
+    dlg.message = null;
+    if (Object.keys(errors).length) { this._renderSchlussDialog(); return; }
+    await this._callSchluss(dlg, { type: "tariffy/schluss_save", entry_id: dlg.id, values });
+  }
+
+  async _callSchluss(dlg, message) {
+    dlg.stage = "saving";
+    this._renderSchlussDialog();
+    try {
+      await this._hass.callWS(message);
+    } catch (err) {
+      if (this._dlg !== dlg) return;
+      dlg.stage = "form";
+      dlg.asking = null;
+      dlg.message = this._termError(err);
+      this._renderSchlussDialog();
+      return;
+    }
+    if (this._dlg === dlg) this._closeFlow();
+    this._render();
+  }
+
+  _renderSchlussDialog() {
+    const dlg = this._dlg;
+    if (!dlg) return;
+    const busy = dlg.stage === "saving";
+    const body = [
+      h("h2", { id: "dlg-title", text: this._t("schlussTitle") }),
+      h("p", { class: "hint", text: dlg.name }),
+      h("p", { class: "hint", text: this._t("schlussHint") }),
+      h("div", { class: "fields" }, dlg.fields.map((f) => {
+        const error = dlg.fieldErrors[f.name];
+        return h("label", { class: `fld${error ? " bad" : ""}`, for: `f-${f.name}` },
+          h("span", { class: "lbl", text: f.label }), this._fieldInput(dlg, f),
+          error ? h("div", { class: "ferr", text: error }) : null);
+      })),
+      h("div", { class: "once-add" }, h("button", {
+        class: "btn", type: "button", disabled: busy ? "" : null, onclick: () => this._schlussSuggest(),
+      }, icon("meter"), this._t("schlussSuggest"))),
+    ];
+    if (dlg.note) body.push(h("p", { class: "hint", role: "status", text: dlg.note }));
+    if (dlg.message) body.push(h("div", { class: "err", role: "alert", text: dlg.message }));
+    const buttons = [];
+    if (dlg.asking === "delete") {
+      buttons.push(h("div", { class: "ask" },
+        h("span", { text: this._t("schlussDeleteAsk") }),
+        h("button", { class: "btn red", type: "button", disabled: busy ? "" : null, text: this._t("onceDeleteYes"),
+          onclick: () => this._callSchluss(dlg, { type: "tariffy/schluss_delete", entry_id: dlg.id }) }),
+        h("button", { class: "btn", type: "button", text: this._t("actCancel"), onclick: () => { dlg.asking = null; this._renderSchlussDialog(); } })));
+    } else {
+      buttons.push(h("button", { class: "btn go", type: "button", disabled: busy ? "" : null,
+        text: this._t(busy ? "dlgSaving" : "dlgSave"), onclick: () => this._saveSchluss() }));
+      buttons.push(h("button", { class: "btn", type: "button", disabled: busy ? "" : null, text: this._t("actCancel"), onclick: () => this._closeFlow() }));
+      if (dlg.exists) {
+        buttons.push(h("button", { class: "btn red", type: "button", disabled: busy ? "" : null, text: this._t("schlussDelete"),
+          onclick: () => { dlg.asking = "delete"; this._renderSchlussDialog(); } }));
+      }
+    }
+    body.push(h("div", { class: "actions" }, buttons));
+    this._mountDialog(dlg, body, busy);
+    if (!dlg.focused) {
+      dlg.focused = true;
+      const first = this._dlgEl.querySelector("input, select");
+      if (first) first.focus();
+    }
+  }
 };

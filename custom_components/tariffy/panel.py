@@ -28,9 +28,12 @@ from . import dokumente, objekte as objekte_mod
 from .const import (
     CONF_DOKUMENTE,
     CONF_DOKUMENTE_FOLGE,
+    CONF_GAS_EINHEIT,
     CONF_OBJEKT,
+    CONF_SPARTE,
     CONF_VERBRAUCH_SENSOR,
     DOMAIN,
+    GAS_SPARTE,
     NEXT_PREFIX,
 )
 
@@ -58,6 +61,11 @@ CONTRACT_FIELDS = (
     "hauskostenart",
     "km_start",
     "km_pro_jahr",
+    "sf_haftpflicht",
+    "kasko",
+    "sf_kasko",
+    "sb_teilkasko",
+    "sb_vollkasko",
     "currency",
     "beginn",
     "ende",
@@ -97,6 +105,7 @@ CONTRACT_FIELDS = (
     "abschlag_anpassung_empfohlen",
     "abschlag_kurz_vor_ende",
     "abschlag_naechste_laufzeit",
+    "verbrauch_rollierend",
     "empfohlener_abschlag",
     "erinnerung_datum",
     "erinnerung_aktiv",
@@ -165,6 +174,23 @@ CONTRACT_FIELDS = (
     "kosten_gesamt_vollstaendig",
     "laufzeiten_anzahl",
     "seit",
+    # Schlussablesung: der an den Anbieter gemeldete Stand und die Schlussrechnung daraus
+    "schlussablesung",
+    "schlussablesung_moeglich",
+    "schluss_verbrauch",
+    "schluss_verbrauch_ht",
+    "schluss_verbrauch_nt",
+    "schluss_methode",
+    "schluss_kosten",
+    "schluss_grundkosten",
+    "schluss_abschlaege",
+    "schluss_saldo",
+    "schluss_hinweise",
+    "schluss_stand_statistik",
+    "startwert",
+    "startwert_nt",
+    "startwert_quelle",
+    "startwert_zu_hoch",
 )
 NEXT_FIELDS = ("beginn", "ende", "anbieter", "tarif", "arbeitspreis", "abschlag")
 
@@ -180,6 +206,13 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, (list, tuple, set)):
         return [_json_safe(v) for v in value]
     return value
+
+
+# Persoenliche Angaben eines Vertrags: das Panel bekommt sie nur fuer Administratoren
+PERSOENLICH = (
+    "kundennummer", "zaehlernummer", "zaehlernummer_nt", "marktlokation",
+    "vertragsnummer", "portal_url", "kuendigung_email", "kuendigung_post", "telefon", "notiz",
+)
 
 
 def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
@@ -204,6 +237,12 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     # ohne Verbrauchssensor bietet das Panel "Zaehler anlegen" an
     payload["hat_zaehler"] = bool(sensor_id)
     payload["verbrauch_einheit"] = "kWh" if str(unit or "").strip().lower() in ("wh", "mwh") else unit
+    # ohne Zaehlersensor (Werte von Hand) nennt ein Gasvertrag die Einheit aus seinen Einstellungen
+    # (uebernommen aus weskona/tariffy 1.33.4, #169 dort)
+    if not payload["verbrauch_einheit"] and entry.data.get(CONF_SPARTE) == GAS_SPARTE:
+        payload["verbrauch_einheit"] = entry.data.get(CONF_GAS_EINHEIT) or None
+    # Zaehlerstaende (Schlussablesung, Anfangsstand) sind roh, in der Einheit des Zaehlersensors
+    payload["zaehler_einheit"] = unit
     # verknuepfte Paperless-Dokumente: nur Verweise; Vorschau und Download prueft die Paperless-Integration
     payload["dokumente"] = dokumente.payload(entry.data.get(CONF_DOKUMENTE))
     # ... fuer den geplanten Folgevertrag (nur solange er geplant ist) und bei jeder frueheren Laufzeit
@@ -221,8 +260,8 @@ def contract_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
 
 
 @callback
-def async_contracts(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """All loaded contracts."""
+def async_contracts(hass: HomeAssistant, admin: bool = False) -> list[dict[str, Any]]:
+    """All loaded contracts. Personal details (customer number, contact data, note) only for administrators."""
     contracts = []
     for entry in hass.config_entries.async_entries(DOMAIN):
         # Ein Vertrag, der gerade eingerichtet wird, zaehlt mit: er meldet sich aus async_setup_entry beim Panel,
@@ -232,16 +271,22 @@ def async_contracts(hass: HomeAssistant) -> list[dict[str, Any]]:
             continue
         if getattr(entry, "runtime_data", None) is None:
             continue
-        contracts.append(contract_payload(hass, entry))
+        payload = contract_payload(hass, entry)
+        if admin:
+            for key in PERSOENLICH:
+                value = entry.data.get(key)
+                if value not in (None, ""):
+                    payload[key] = value
+        contracts.append(payload)
     return contracts
 
 
 @callback
-def async_snapshot(hass: HomeAssistant) -> dict[str, Any]:
+def async_snapshot(hass: HomeAssistant, admin: bool = False) -> dict[str, Any]:
     """Alles, was das Panel braucht: die Vertraege, die Objekte und das Default-Objekt."""
     objekte = objekte_mod.cached(hass)
     return {
-        "contracts": async_contracts(hass),
+        "contracts": async_contracts(hass, admin),
         **(objekte.payload() if objekte is not None else {"objekte": [], "default_objekt": None}),
     }
 

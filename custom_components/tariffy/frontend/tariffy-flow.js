@@ -322,6 +322,7 @@ export default ({ h, icon, isNum, FLOWS, ownIcon }) => class {
     if (dlg.mode === "once") { this._renderOnceDialog(); return; }
     if (dlg.mode === "preis") { this._renderPreisDialog(); return; }
     if (dlg.mode === "meter") { this._renderMeterDialog(); return; }
+    if (dlg.mode === "schluss") { this._renderSchlussDialog(); return; }
     if (dlg.mode === "import") { this._renderImportDialog(); return; }
     if (dlg.mode === "fix") { this._renderFixDialog(); return; }
     if (dlg.mode === "aussen") { this._renderAussenDialog(); return; }
