@@ -339,6 +339,8 @@ BASIS_FELDER = [
     CONF_VERSICHERUNGSART,
     CONF_KENNZEICHEN,
     CONF_KM_PRO_JAHR,
+    # SF-Klassen, Kasko und Selbstbeteiligung bleiben beim Wechsel erhalten (wie in weskona/tariffy 1.35.0)
+    *KFZ_FELDER,
     CONF_HAUSKOSTENART,
     # die Zahlweise eines Pauschalvertrags gilt auch fuer den Folgevertrag (sonst fiel er auf monatlich zurueck)
     CONF_ZAHLWEISE,

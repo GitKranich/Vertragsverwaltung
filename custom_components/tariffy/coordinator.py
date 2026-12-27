@@ -130,6 +130,7 @@ from .werte import (
     minus_months as _minus_months,
     plus_months as _plus_months,
 )
+from .kontakt import kontakt_fuer_folgevertrag
 from .preise import (
     tiered_cost as _tiered_cost,
     extract_tiers as _extract_tiers,
@@ -893,6 +894,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             new_data[feld] = wert if wert not in (None, "") else self.entry.data.get(feld)
         if new_data.get(CONF_ZAHLWEISE) is None:  # Verbrauchsvertraege haben keine Zahlweise
             new_data.pop(CONF_ZAHLWEISE, None)
+        # Kontaktdaten: beim selben Anbieter alle, sonst nur die Notiz
+        new_data.update(kontakt_fuer_folgevertrag(dict(self.entry.data), nxt.get(NEXT_PREFIX + CONF_ANBIETER)))
         # der an den Anbieter gemeldete Schlussstand ist der Anfangsstand des Folgevertrags (am selben Zaehler)
         new_data.update(schluss_mod.startwert_fuer_folgevertrag(dict(self.entry.data), new_data))
         # Verbrauch der letzten Laufzeit einfrieren — inkl. ihrer tatsächlichen

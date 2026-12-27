@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .const import (
+    CONF_ANBIETER,
     CONF_KUENDIGUNG_EMAIL,
     CONF_KUENDIGUNG_POST,
     CONF_NOTIZ,
@@ -88,3 +89,18 @@ def kontakt_pruefen_import(daten: dict[str, Any]) -> dict[str, Any]:
     for feld in kontakt_fehler(ergebnis):
         del ergebnis[feld]
     return ergebnis
+
+
+def kontakt_fuer_folgevertrag(alt: dict[str, Any], neuer_anbieter: Any) -> dict[str, Any]:
+    """Die Kontaktfelder, die beim Wechsel in den Folgevertrag uebergehen.
+
+    Beim selben Anbieter (oder wenn der Folgevertrag keinen nennt) alle. Bei einem anderen Anbieter nur die Notiz:
+    Portal, Vertragsnummer, Telefon und Kuendigungsadresse gehoeren zum alten Anbieter, und eine Kuendigung an die
+    falsche Adresse waere schlimmer als ein leeres Feld."""
+    neu = _text(neuer_anbieter).casefold()
+    selber = not neu or neu == _text(alt.get(CONF_ANBIETER)).casefold()
+    return {
+        feld: alt[feld]
+        for feld in KONTAKT_FELDER
+        if alt.get(feld) not in (None, "") and (selber or feld == CONF_NOTIZ)
+    }

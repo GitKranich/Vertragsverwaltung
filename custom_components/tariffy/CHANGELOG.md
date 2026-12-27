@@ -7,6 +7,15 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-27
+
+**Empfohlen vor einem Vertragswechsel.** Bestehende Verträge behalten ihre Werte.
+
+### Behoben
+
+- **Kfz-Versicherung: SF-Klassen, Kasko und Selbstbeteiligungen gehen nicht mehr verloren, wenn der Folgevertrag startet** (wie in weskona/tariffy 1.35.0).
+- **Kontaktdaten und Notiz gehen beim Wechsel nicht mehr verloren.** Beim selben Anbieter bleibt alles erhalten (Vertragsnummer, Kundenportal, Kündigungs-E-Mail und -Adresse, Telefon, Notiz). Bei einem anderen Anbieter bleibt nur die Notiz: Die übrigen Angaben gehören zum alten Anbieter. Bitte nach einem Wechsel die Vertragsnummer prüfen.
+
 ## [1.46.0] - 2026-12-21
 
 Diese Version fasst die Betas `1.46.0-beta.1` bis `1.46.0-beta.3` zusammen. **Bestehende Verträge laufen ohne Änderung weiter**; alle neuen Felder sind freiwillig und leer.

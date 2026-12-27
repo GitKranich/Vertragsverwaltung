@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-27
+
+**Recommended before a contract switch.** Existing contracts keep their figures.
+
+### Fixed
+
+- **Car insurance: no-claims classes, cover and excess are no longer lost when the next contract takes over** (as in weskona/tariffy 1.35.0).
+- **Contact data and the note are no longer lost at a switch.** With the same provider everything stays (contract number, customer portal, cancellation e-mail and address, phone, note). With another provider only the note stays: the other details belong to the old provider. Please check the contract number after a switch.
+
 ## [1.46.0] - 2026-12-21
 
 This release brings together the betas `1.46.0-beta.1` to `1.46.0-beta.3`. **Existing contracts keep working without any change**; all new fields are optional and empty.
