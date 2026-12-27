@@ -15,13 +15,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_BRENNWERT,
     CONF_HISTORIE,
     CONF_PREISAENDERUNGEN,
     CONF_VERBRAUCH_SENSOR,
     CONF_VERBRAUCH_SENSOR_NT,
-    CONF_ZUSTANDSZAHL,
-    GAS_SPARTE,
     PREISAENDERUNG_SPARTEN,
     SPARTE_ELECTRICITY_HT_NT,
 )
@@ -295,6 +292,8 @@ async def verlauf(
     }
     if not ids:
         return ergebnis
+    from .coordinator import _gas_faktor  # noqa: PLC0415 - der Coordinator importiert dieses Modul
+
     try:
         naechster_monat = date(heute.year + (heute.month == 12), heute.month % 12 + 1, 1)
         monate, teil = zusammenfassen(
@@ -318,10 +317,7 @@ async def verlauf(
             ergebnis["tage"] = [
                 {"tag": t.isoformat(), "verbrauch": round(v, 3)} for t, v in sorted(tage.items()) if beginn <= t <= bis
             ]
-        faktor = 1.0
-        if sparte == GAS_SPARTE:
-            brennwert, zustandszahl = _f(entry_data.get(CONF_BRENNWERT)), _f(entry_data.get(CONF_ZUSTANDSZAHL))
-            faktor = brennwert * zustandszahl if brennwert and zustandszahl else 1.0
+        faktor = await _gas_faktor(hass, dict(entry_data))
         ergebnis["perioden"] = perioden(
             {m: v for m, v in monate.items() if v >= 0}, {t: v for t, v in tage.items() if v >= 0}, teil,
             preisplan(entry_data, data), ergebnis["prognose"], heute, faktor,

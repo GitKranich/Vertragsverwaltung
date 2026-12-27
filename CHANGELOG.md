@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.47.0-beta.2] - 2026-12-27
+
+Contains the fixes of 1.46.1 (contract switch).
+
+### Fixed
+
+- **Gas in kWh, therm or MBtu with a meter sensor:** calorific value and state number were applied to the measured consumption although it already was energy; costs, forecast, instalment advice, history and cost overview were about 10 times too high (as in weskona/tariffy 1.33.6).
+- **The unit of the gas meter decides.** If the meter counts m³ and the contract says kWh, the consumption is converted with calorific value and state number; if the meter already reports kWh, it is not. A contract in m³ with a meter in m³ keeps its figures.
+
 ## [1.47.0-beta.1] - 2026-12-21
 
 **Existing contracts keep working without any change.**
@@ -19,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New WebSocket commands `tariffy/konto_save` and `tariffy/konto_delete`; `tariffy/subscribe` sends `konten` (empty for other users), `tariffy/backup_preview` and `tariffy/backup_restore` name the accounts.
 
 - After the update reload the browser page once (Ctrl+F5).
+
+## [1.46.1] - 2026-12-27
+
+**Recommended before a contract switch.** Existing contracts keep their figures.
+
+### Fixed
+
+- **Car insurance: no-claims classes, cover and excess are no longer lost when the next contract takes over** (as in weskona/tariffy 1.35.0).
+- **Contact data and the note are no longer lost at a switch.** With the same provider everything stays (contract number, customer portal, cancellation e-mail and address, phone, note). With another provider only the note stays: the other details belong to the old provider. Please check the contract number after a switch.
 
 ## [1.46.0] - 2026-12-21
 

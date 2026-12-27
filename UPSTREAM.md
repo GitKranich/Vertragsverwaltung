@@ -9,17 +9,17 @@ damit der nächste Vergleich dort weitermacht.
 
 | | Version | Commit | Datum |
 |---|---|---|---|
-| Zuletzt verglichen (stabil) | 1.34.0 | `f2f8074` | 2026-12-17 |
-| Zuletzt verglichen (beta) | 1.35.0-rc.2 | `9112be9` | 2026-12-17 |
+| Zuletzt verglichen (stabil) | 1.37.0 | `56b8ddf` | 2026-12-27 |
+| Zuletzt verglichen (beta) | 1.38.0-rc.2 | `5ac7dd1` | 2026-12-27 |
 
-Nächster Vergleich: alles im Original nach `f2f8074` (main) bzw. `9112be9` (beta).
+Nächster Vergleich: alles im Original nach `56b8ddf` (main) bzw. `5ac7dd1` (beta).
 Seit 1.34.0 hat das Original nur noch das Glow-Panel; Panel-Änderungen von dort lassen sich hier nicht übernehmen,
 nur Backend-Logik.
 
 ```bash
 git remote add upstream https://github.com/weskona/tariffy.git   # einmalig
 git fetch upstream --tags
-git log --oneline --no-merges f2f8074..upstream/main -- custom_components
+git log --oneline --no-merges 56b8ddf..upstream/main -- custom_components
 ```
 
 ## Übernommen
@@ -45,6 +45,8 @@ git log --oneline --no-merges f2f8074..upstream/main -- custom_components
 | 1.34.0 (#187) | Kontaktdaten je Vertrag (Vertragsnummer, Kundenportal, Kündigungs-E-Mail/-Adresse, Telefon, Notiz) mit Prüfung, Diagnose-Schwärzung, Sicherung; persönliche Angaben (auch Kunden-/Zählernummer, MaLo) im Panel nur für Admins, hier in eigenem Block „Kontakt und Nummern“ | 1.46.0-beta.3 |
 | 1.34.0 (#189) | Kfz-Versicherung: SF-Klassen, Kasko, Selbstbeteiligung | 1.46.0-beta.3 |
 | 1.32.0 | Kundennummer, Zählernummer, MaLo-ID in den Details (Admins) | 1.46.0-beta.3 |
+| 1.35.0 | Kfz-Angaben bleiben beim Wechsel erhalten; hier zusätzlich Kontaktdaten (gleicher Anbieter) und Notiz | 1.46.1 |
+| 1.33.6 (#186) | Gas: Brennwert × Zustandszahl nur bei Volumen; hier entscheidet zusätzlich die Einheit des Zählers | 1.47.0-beta.2 |
 
 ## Offen (noch nicht übernommen)
 
@@ -62,7 +64,11 @@ git log --oneline --no-merges f2f8074..upstream/main -- custom_components
 | 1.33.0 (#123) | Ausgefallene Zahlung im Abschlagsverlauf als 0 € | nur zusammen mit „Abschläge je Zahlung korrigieren“ |
 | 1.33.0 | Hauskosten: „Betrag“ statt „Abschlag“ in den Texten (`_tc`, Varianten `_hauskosten`) | hängt am Abschlagsverlauf je Zahlung, der hier fehlt |
 | 1.33.0 | Neues Logo und Icon | bewusst offen: eigene Version, eigenes Erscheinungsbild |
-| 1.33.6 (#186) | Gas in kWh/therm/MBtu mit Zählersensor: Brennwert × Zustandszahl nur bei Volumen-Einheiten | Fehler auch hier; klein, wichtig |
+| 1.35.0 | Sensoren Kundennummer, Kennzeichen, Zählernummer(n) entfernt (für jeden HA-Benutzer lesbar) | Datenschutz; bricht Automationen, die sie nutzen |
+| 1.35.0 | Kfz-Angaben im Formular des Folgevertrags änderbar | klein; erhalten bleiben sie seit 1.46.1 |
+| 1.37.0 (#200) | Sparte Einspeisung mit Jahresablesung | nur mit PV sinnvoll, groß |
+| 1.37.0 (#214) | Kredit: Sondertilgungen, geplante Sondertilgung pro Jahr, Ende der Zinsbindung | mittel, `loan.py` |
+| 1.37.0 (#215) | Strom: Gutschrift je kWh aus einem Sensor | nur bei passendem Tarif |
 | 1.34.0 (#187) | HT/NT: Jahresverbrauch je Tarif und Jahreskosten-Schätzung | nur bei HT/NT-Tarif |
 | 1.34.0 | Historie: Laufzeit in ganzen Kalendermonaten | hier `history.py` mit 30,44 Tagen; Cent-Beträge |
 | 1.33.2 (#133) | Kündigungsfrist in Tagen, eigener Titel/Text und Uhrzeit der Kündigungserinnerung | mittel |
@@ -81,6 +87,7 @@ git log --oneline --no-merges f2f8074..upstream/main -- custom_components
 | 1.33.3 | Preiserhöhung im Voraus planen | abgedeckt durch Preisänderungen ab einem Datum |
 | 1.33.4 (#168) | Einmalposten bei Streaming | hier nie versteckt |
 | 1.33.3 | Benachrichtigungsziel als Auswahlliste | hier schon vorhanden (Auswahl der Notify-Dienste mit freier Eingabe) |
+| 1.35.0–1.38.0-rc.2 | Glow: Schritte beim Anlegen/Bearbeiten, Design „Home Assistant“, kompaktere Details, ±-Taste | nur Glow |
 | 1.33.5 ff. | Glow-Dashboard-Karte, eigener Name in der Seitenleiste, Anlege-Assistent, Bearbeiten in Schritten, Entfernen des Standard-Panels (1.34.0) | nur Glow |
 | 1.34.0 (#169) | Gezahlte Abschläge früherer Laufzeiten als Summe der eingetragenen Zahlungen | hängt an der Abschlagsliste je Zahlung, die es hier nicht gibt |
 | 1.34.0/1.35.0 (#183) | Preisverlauf (Preise mit Datum, Kosten je Zeitraum, Prognose und Empfehlung) | abgedeckt durch die Preisänderungen dieser Version |

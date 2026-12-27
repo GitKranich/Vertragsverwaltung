@@ -7,6 +7,15 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.47.0-beta.2] - 2026-12-27
+
+Enthält die Korrekturen aus 1.46.1 (Vertragswechsel).
+
+### Behoben
+
+- **Gas in kWh, therm oder MBtu mit Zählersensor:** Brennwert und Zustandszahl wurden auf den gemessenen Verbrauch angewendet, obwohl er schon Energie war; Kosten, Prognose, Abschlagsempfehlung, Historie und Kostenüberblick waren rund 10-fach zu hoch (wie in weskona/tariffy 1.33.6).
+- **Die Einheit des Gaszählers entscheidet.** Zählt der Zähler m³ und steht im Vertrag kWh, wird mit Brennwert und Zustandszahl umgerechnet; meldet der Zähler schon kWh, nicht. Ein Vertrag in m³ mit einem Zähler in m³ behält seine Werte.
+
 ## [1.47.0-beta.1] - 2026-12-21
 
 **Bestehende Verträge laufen ohne Änderung weiter.**
@@ -19,6 +28,15 @@ das Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - Neue WebSocket-Befehle `tariffy/konto_save` und `tariffy/konto_delete`; `tariffy/subscribe` liefert `konten` (leer für andere Benutzer), `tariffy/backup_preview` und `tariffy/backup_restore` nennen die Konten.
 
 - Nach dem Update die Browserseite einmal neu laden (Strg+F5).
+
+## [1.46.1] - 2026-12-27
+
+**Empfohlen vor einem Vertragswechsel.** Bestehende Verträge behalten ihre Werte.
+
+### Behoben
+
+- **Kfz-Versicherung: SF-Klassen, Kasko und Selbstbeteiligungen gehen nicht mehr verloren, wenn der Folgevertrag startet** (wie in weskona/tariffy 1.35.0).
+- **Kontaktdaten und Notiz gehen beim Wechsel nicht mehr verloren.** Beim selben Anbieter bleibt alles erhalten (Vertragsnummer, Kundenportal, Kündigungs-E-Mail und -Adresse, Telefon, Notiz). Bei einem anderen Anbieter bleibt nur die Notiz: Die übrigen Angaben gehören zum alten Anbieter. Bitte nach einem Wechsel die Vertragsnummer prüfen.
 
 ## [1.46.0] - 2026-12-21
 

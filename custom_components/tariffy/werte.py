@@ -67,3 +67,35 @@ def minus_months(d: date, months: int) -> date:
 
 def plus_months(d: date, months: int) -> date:
     return minus_months(d, -months)
+
+
+# Gas: therm, MBtu und kWh haben einen festen Wert in kWh; m³, CCF und ft³ brauchen Brennwert und Zustandszahl.
+GAS_KWH_FAKTOR = {
+    "therm": 29.3071,  # 1 therm = 29.3071 kWh
+    "MBtu": 293.071,  # 1 MBtu = 293.071 kWh
+    "kWh": 1.0,
+}
+_GAS_ENERGIE = {"wh", "kwh", "mwh"}
+_GAS_VOLUMEN = {"m³", "m3", "ccf", "ft³", "ft3"}
+
+
+def gas_kwh_faktor(einheit: str | None, brennwert: float | None, zustandszahl: float | None) -> float | None:
+    """Faktor, mit dem ein Gasverbrauch in `einheit` zu kWh wird (None: nicht zu berechnen). Brennwert und Zustandszahl
+    gelten nur fuer Volumen, auch wenn sie bei kWh im Vertrag stehen (das Formular belegt sie vor)."""
+    if einheit in GAS_KWH_FAKTOR:
+        return GAS_KWH_FAKTOR[einheit]
+    if brennwert and zustandszahl:
+        return brennwert * zustandszahl
+    return None
+
+
+def gas_mess_einheit(vertrag: str | None, zaehler: str | None) -> str | None:
+    """Einheit des gemessenen Gasverbrauchs. Nennt der Zaehler eine andere Art als der Vertrag (Volumen statt Energie
+    oder umgekehrt), gilt der Zaehler: abgelesen wird oft in m³, abgerechnet in kWh. Sonst gilt der Vertrag.
+    Wh und MWh sind vorher schon in kWh umgerechnet."""
+    z = str(zaehler or "").strip().lower()
+    if z in _GAS_ENERGIE:
+        return "kWh"
+    if z in _GAS_VOLUMEN and vertrag in GAS_KWH_FAKTOR:
+        return str(zaehler).strip()
+    return vertrag

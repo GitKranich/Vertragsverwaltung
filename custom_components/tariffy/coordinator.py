@@ -122,6 +122,9 @@ from .const import (
     CONF_ZAEHLERNUMMER_NT,
 )
 from .werte import (
+    GAS_KWH_FAKTOR,
+    gas_kwh_faktor,
+    gas_mess_einheit,
     f as _f,
     parse_date as _parse_date,
     wasser_einheit as _wasser_einheit,
@@ -130,6 +133,7 @@ from .werte import (
     minus_months as _minus_months,
     plus_months as _plus_months,
 )
+from .kontakt import kontakt_fuer_folgevertrag
 from .preise import (
     tiered_cost as _tiered_cost,
     extract_tiers as _extract_tiers,
@@ -325,12 +329,11 @@ async def _get_latest_sum(hass: HomeAssistant, entity_id: str) -> tuple[float | 
 _ENERGIE_FAKTOR = {"wh": 0.001, "mwh": 1000.0}
 
 
-async def _einheit_faktor(hass: HomeAssistant, entity_id: str | None) -> float:
-    """Faktor, der den Verbrauch eines Zaehlers in kWh umrechnet: 0.001 bei Wh, 1000 bei MWh, sonst 1.
-    Die Einheit steht am Live-Zustand; fehlt er (z. B. kurz nach dem Start), gilt die Einheit der
+async def _zaehler_einheit(hass: HomeAssistant, entity_id: str | None) -> str | None:
+    """Einheit eines Zaehlers. Sie steht am Live-Zustand; fehlt er (z. B. kurz nach dem Start), gilt die Einheit der
     Langzeitstatistik. Wirft nie."""
     if not entity_id:
-        return 1.0
+        return None
     unit = None
     state = hass.states.get(entity_id)
     if state is not None:
@@ -348,7 +351,22 @@ async def _einheit_faktor(hass: HomeAssistant, entity_id: str | None) -> float:
                 unit = meta[entity_id][1].get("statistics_unit_of_measurement")
         except Exception:  # noqa: BLE001 - ohne Einheit bleibt es bei kWh
             unit = None
+    return unit
+
+
+async def _einheit_faktor(hass: HomeAssistant, entity_id: str | None) -> float:
+    """Faktor, der den Verbrauch eines Zaehlers in kWh umrechnet: 0.001 bei Wh, 1000 bei MWh, sonst 1."""
+    unit = await _zaehler_einheit(hass, entity_id)
     return _ENERGIE_FAKTOR.get(str(unit or "").strip().lower(), 1.0)
+
+
+async def _gas_faktor(hass: HomeAssistant, data: dict[str, Any], sensor: str | None = None) -> float:
+    """Faktor des gemessenen Verbrauchs zu kWh: nur bei Gas, sonst 1 (auch wenn Brennwert oder Zustandszahl fehlen)."""
+    if data.get(CONF_SPARTE) != GAS_SPARTE:
+        return 1.0
+    zaehler = await _zaehler_einheit(hass, sensor or data.get(CONF_VERBRAUCH_SENSOR))
+    einheit = gas_mess_einheit(data.get(CONF_GAS_EINHEIT) or "m³", zaehler)
+    return gas_kwh_faktor(einheit, _f(data.get(CONF_BRENNWERT)), _f(data.get(CONF_ZUSTANDSZAHL))) or 1.0
 
 
 def _pick_verbrauch_delta(
@@ -893,6 +911,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             new_data[feld] = wert if wert not in (None, "") else self.entry.data.get(feld)
         if new_data.get(CONF_ZAHLWEISE) is None:  # Verbrauchsvertraege haben keine Zahlweise
             new_data.pop(CONF_ZAHLWEISE, None)
+        # Kontaktdaten: beim selben Anbieter alle, sonst nur die Notiz
+        new_data.update(kontakt_fuer_folgevertrag(dict(self.entry.data), nxt.get(NEXT_PREFIX + CONF_ANBIETER)))
         # der an den Anbieter gemeldete Schlussstand ist der Anfangsstand des Folgevertrags (am selben Zaehler)
         new_data.update(schluss_mod.startwert_fuer_folgevertrag(dict(self.entry.data), new_data))
         # Verbrauch der letzten Laufzeit einfrieren — inkl. ihrer tatsächlichen
@@ -1766,13 +1786,9 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Gasverbrauch -> kWh (einheitenabhängig)
         gas_einheit = data.get(CONF_GAS_EINHEIT, "m³")
-        # Umrechnungsfaktoren zu kWh (ohne Brennwert)
-        # Therm und MBtu haben festen kWh-Wert, m³/CCF/ft³ brauchen Brennwert
-        GAS_KWH_FAKTOR = {
-            "therm": 29.3071,   # 1 therm = 29.3071 kWh
-            "MBtu": 293.071,    # 1 MBtu = 293.071 kWh
-            "kWh": 1.0,
-        }
+        # Faktor des gemessenen Verbrauchs zu kWh (nach der Einheit des Zaehlers); der Jahresverbrauch unten steht
+        # dagegen in der Einheit des Vertrags
+        gas_faktor = await _gas_faktor(self.hass, data)
         # Wasser direkt in Einheit (keine kWh-Umrechnung nötig)
         if sparte == WASSER_SPARTE:
             verbrauch_kwh = verbrauch  # bleibt in Wasser-Einheit (m³, L, gal, …)
@@ -2110,10 +2126,8 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         verbrauch_hochgerechnet = jahr
                         verbrauch_rollierend = True
                 # Bei Gas: m³ hochgerechnet → kWh
-                if sparte == GAS_SPARTE and brennwert and zustandszahl:
-                    verbrauch_kwh_real = round(
-                        verbrauch_hochgerechnet * brennwert * zustandszahl, 1
-                    )
+                if sparte == GAS_SPARTE:
+                    verbrauch_kwh_real = round(verbrauch_hochgerechnet * gas_faktor, 1)
                 else:
                     verbrauch_kwh_real = verbrauch_hochgerechnet
 
@@ -2185,10 +2199,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _vergangene_tage_kb = (heute - beginn).days
             if _vergangene_tage_kb >= 0:
                 _vergangene_monate_kb = _vergangene_tage_kb / 30.44
-                if sparte == GAS_SPARTE and brennwert and zustandszahl:
-                    _vb_abr = verbrauch_bisher * brennwert * zustandszahl
-                else:
-                    _vb_abr = verbrauch_bisher
+                _vb_abr = verbrauch_bisher * gas_faktor
                 _ap_kb = (
                     arbeitspreis_gesamt_wasser
                     if sparte == WASSER_SPARTE and arbeitspreis_gesamt_wasser is not None
@@ -2227,11 +2238,6 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     ab_segmente, "abschlag", beginn, 0, min(m_heute, laufzeit_monate)
                 )
                 abschlag_bisher_gezahlt_wert = round(gezahlt, 2) if gezahlt is not None else None
-            gas_faktor = (
-                brennwert * zustandszahl
-                if sparte == GAS_SPARTE and brennwert and zustandszahl
-                else 1.0
-            )
             kosten_bisher = None
             guthaben_bisher = None
             prognose_real = None
@@ -2337,7 +2343,6 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if schluss is not None and schluss["verbrauch"] is not None and beginn is not None:
             v_schluss = schluss["verbrauch"]
             ablesedatum = schluss["ablesung"]["datum"]
-            gas_f = brennwert * zustandszahl if sparte == GAS_SPARTE and brennwert and zustandszahl else 1.0
             monate_schluss = laufzeit_monate if ende is not None else max(0, (ablesedatum - beginn).days) / _MONAT_TAGE
             ap_schluss: float | None = None
             if preis_segmente and sparte in PREISAENDERUNG_SPARTEN:
@@ -2349,7 +2354,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
                     grenzen_s = [min(g, v_schluss) for g in grenzen_s[: len(segs)]] + [v_schluss]
                     if len(grenzen_s) == len(segs) + 1:
-                        ap_schluss = _arbeitspreis_kosten(segs, grenzen_s, gas_f)
+                        ap_schluss = _arbeitspreis_kosten(segs, grenzen_s, gas_faktor)
                 grund_schluss = _integral_monate(preis_segmente, "grundpreis", beginn, 0, monate_schluss) or 0.0
             else:
                 if sparte == SPARTE_ELECTRICITY_HT_NT and schluss["verbrauch_ht"] is not None:
@@ -2364,7 +2369,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         else arbeitspreis
                     )
                     if _ap_s is not None:
-                        ap_schluss = v_schluss * gas_f * _ap_s
+                        ap_schluss = v_schluss * gas_faktor * _ap_s
                 grund_schluss = ((grundpreis or 0) + niederschlag_monat) * monate_schluss
             if ap_schluss is not None:
                 schluss_kosten = round(ap_schluss + grund_schluss, 2)
@@ -2476,11 +2481,7 @@ class TariffyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Empfohlener Abschlag auf Basis der letzten Vertragslaufzeit
         empfohlener_abschlag: float | None = None
         if verbrauch_letzte_laufzeit is not None and verbrauch_letzte_laufzeit > 0:
-            # Gas: m³ → kWh
-            if sparte == GAS_SPARTE and brennwert and zustandszahl:
-                _vll_kwh = verbrauch_letzte_laufzeit * brennwert * zustandszahl
-            else:
-                _vll_kwh = verbrauch_letzte_laufzeit
+            _vll_kwh = verbrauch_letzte_laufzeit * gas_faktor  # Gas: zu kWh, sonst unveraendert
             _ap = (
                 arbeitspreis_gesamt_wasser
                 if sparte == WASSER_SPARTE and arbeitspreis_gesamt_wasser is not None

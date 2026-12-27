@@ -47,7 +47,6 @@ from .const import (
     CONF_SOLLZINS,
     SPARTE_LOAN,
     CONF_BEGINN,
-    CONF_BRENNWERT,
     CONF_EINMALPOSTEN,
     CONF_ENDE,
     EINMALPOSTEN_MAX,
@@ -59,8 +58,6 @@ from .const import (
     CONF_ZAHLWEISE,
     CONF_VERBRAUCH_SENSOR,
     CONF_VERBRAUCH_SENSOR_NT,
-    CONF_ZUSTANDSZAHL,
-    GAS_SPARTE,
     HISTORIE_MAX,
     METERED_SPARTEN,
     SPARTE_ELECTRICITY_HT_NT,
@@ -216,11 +213,7 @@ async def async_calc(
         if not metered:
             kosten = abschlag_gezahlt
         elif verbrauch is not None and number["arbeitspreis"] is not None:
-            menge = verbrauch
-            brennwert = coord._f(entry.data.get(CONF_BRENNWERT))
-            zustandszahl = coord._f(entry.data.get(CONF_ZUSTANDSZAHL))
-            if sparte == GAS_SPARTE and brennwert and zustandszahl:
-                menge = verbrauch * brennwert * zustandszahl
+            menge = verbrauch * await coord._gas_faktor(hass, dict(entry.data))
             kosten = round(
                 menge * number["arbeitspreis"] + (number["grundpreis"] or 0) * months, 2
             )
